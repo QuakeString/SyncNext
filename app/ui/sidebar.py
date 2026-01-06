@@ -1,0 +1,473 @@
+"""
+Sidebar component for main window navigation.
+"""
+from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QPushButton, 
+                             QSizePolicy, QLabel, QGraphicsDropShadowEffect)
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QFont, QFontDatabase, QIcon, QColor
+from pathlib import Path
+
+
+class Sidebar(QWidget):
+    """Sidebar with navigation items."""
+    
+    # Signal emitted when a navigation item is clicked
+    item_clicked = pyqtSignal(str)  # item_id
+    
+    # Signal emitted when about icon is clicked
+    about_clicked = pyqtSignal()
+    
+    def __init__(self, parent=None):
+        """Initialize sidebar."""
+        super().__init__(parent)
+        
+        # Let sidebar expand to fill its container
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        
+        # Make sure sidebar is visible
+        self.setVisible(True)
+        
+        # Load Material Icons font
+        self.material_font = self._load_material_icons()
+        
+        self._setup_ui()
+    
+    def _setup_ui(self):
+        """Setup UI components."""
+        self.setObjectName("sidebar")
+        # Main layout - minimal margins since parent panel has padding
+        main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
+        
+        # Inner container widget (the "plane" with elevated dock effect)
+        self.container = QWidget()
+        self.container.setObjectName("sidebarContainer")
+        # Make container expand to fill available space
+        self.container.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        
+        # Apply styling directly (not relying on QSS which may be skipped on KDE/Windows)
+        self.container.setAutoFillBackground(True)
+        self.container.setStyleSheet("""
+            QWidget#sidebarContainer {
+                background-color: white;
+                border: 1px solid #e0e0e0;
+                border-radius: 8px;
+            }
+        """)
+        
+        layout = QVBoxLayout(self.container)
+        layout.setContentsMargins(8, 8, 8, 15)  # Top padding same as side padding (8px)
+        layout.setSpacing(4)  # Tight spacing between items
+        
+        # Brand card with logo and text
+        self.brand_card = QWidget()
+        self.brand_card.setObjectName("brandCard")
+        self.brand_card.setStyleSheet("""
+            QWidget#brandCard {
+                background-color: #f3ffff;
+                border-radius: 8px;
+            }
+        """)
+        brand_card_layout = QVBoxLayout(self.brand_card)
+        # Reduced padding to make icon larger
+        brand_card_layout.setContentsMargins(8, 8, 8, 8)
+        brand_card_layout.setSpacing(4)
+        brand_card_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        
+        # Brand logo - store reference for responsive behavior
+        self.brand_logo = self._create_brand_logo()
+        if self.brand_logo:
+            brand_card_layout.addWidget(self.brand_logo)
+        
+        # App name below logo
+        self.app_name_label = QLabel("SyncNext")
+        self.app_name_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.app_name_label.setStyleSheet("""
+            QLabel {
+                background-color: transparent;
+                font-size: 20px;
+                font-weight: bold;
+                color: #333333;
+            }
+        """)
+        brand_card_layout.addWidget(self.app_name_label)
+        
+        layout.addWidget(self.brand_card)
+        layout.addSpacing(10)  # Space between brand card and nav items
+        
+        # Navigation items
+        self.nav_items = {}
+        nav_items_data = [
+            ('overview', 'Overview', '📊'),
+            ('employees', 'Employees', '👥'),
+            ('attendance', 'Attendance', '📅'),
+            ('sync_status', 'Sync Status', '🔄'),
+        ]
+        
+        for idx, (item_id, label, icon) in enumerate(nav_items_data):
+            nav_item = self._create_nav_item(item_id, label, icon, idx)
+            self.nav_items[item_id] = nav_item
+            layout.addWidget(nav_item)
+        
+        # Set first item (overview) as active by default
+        if nav_items_data:
+            self.set_active_item(nav_items_data[0][0])
+        
+        layout.addStretch()
+        
+        # Bottom container for Settings and About icons
+        self.bottom_container = QWidget()
+        self.bottom_row = QHBoxLayout(self.bottom_container)
+        self.bottom_row.setContentsMargins(0, 0, 0, 0)
+        self.bottom_row.setSpacing(8)
+        
+        # Settings icon button
+        self.settings_btn = self._create_settings_icon_button()
+        self.bottom_row.addWidget(self.settings_btn)
+        
+        # About icon button
+        self.about_btn = self._create_about_icon_button()
+        self.bottom_row.addWidget(self.about_btn)
+        
+        layout.addWidget(self.bottom_container)
+        
+        # Add container to main layout - make it expand to fill space
+        main_layout.addWidget(self.container, 1)  # Stretch factor 1 to fill available space
+    
+    def _create_brand_logo(self) -> QLabel:
+        """Create brand logo label."""
+        # Get SyncNext directory (parent of app directory)
+        syncnext_dir = Path(__file__).parent.parent.parent
+        icon_paths = [
+            syncnext_dir / "resources" / "icons" / "SynNext.svg",  # Primary: SyncNext/resources/icons/
+            Path.cwd() / "resources" / "icons" / "SynNext.svg",  # Fallback: current directory
+        ]
+        
+        for icon_path in icon_paths:
+            if icon_path.exists():
+                logo_label = QLabel()
+                pixmap = QIcon(str(icon_path)).pixmap(56, 56)  # Increased from 48x48 to 56x56
+                logo_label.setPixmap(pixmap)
+                logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                # Add padding to prevent shadow clipping (especially at bottom)
+                logo_label.setStyleSheet("""
+                    background-color: transparent;
+                    padding: 4px 4px 8px 4px;
+                """)
+                
+                # Add light shadow effect
+                shadow = QGraphicsDropShadowEffect()
+                shadow.setBlurRadius(12)
+                shadow.setXOffset(0)
+                shadow.setYOffset(3)
+                shadow.setColor(QColor(0, 0, 0, 80))  # More prominent shadow with higher opacity
+                logo_label.setGraphicsEffect(shadow)
+                
+                return logo_label
+        
+        return None
+    
+    def _load_material_icons(self) -> QFont:
+        """Load Material Icons font."""
+        # Get SyncNext directory (parent of app directory)
+        syncnext_dir = Path(__file__).parent.parent.parent
+        font_paths = [
+            syncnext_dir / "resources" / "fonts" / "MaterialIcons-Regular.ttf",  # Primary: SyncNext/resources/fonts/
+            Path.cwd() / "resources" / "fonts" / "MaterialIcons-Regular.ttf",  # Fallback: current directory
+        ]
+        
+        for path in font_paths:
+            if path.exists():
+                font_id = QFontDatabase.addApplicationFont(str(path))
+                if font_id != -1:
+                    families = QFontDatabase.applicationFontFamilies(font_id)
+                    if families:
+                        font = QFont(families[0])
+                        font.setPixelSize(24)
+                        return font
+        
+        # Fallback: return None if font not found
+        return None
+    
+    def _create_nav_item(self, item_id: str, label: str, icon: str, index: int = 0) -> QPushButton:
+        """Create a navigation item button with separate icon and text blocks."""
+        # Material Icons Unicode codepoints mapping
+        material_icons_map = {
+            'overview': '\ue871',      # dashboard
+            'employees': '\ue7ef',     # people
+            'attendance': '\ue935',     # event
+            'sync_status': '\ue863',    # sync
+            'settings': '\ue8b8',       # settings
+        }
+        
+        # Use Material Icon if font is loaded, otherwise fallback to emoji
+        if self.material_font and item_id in material_icons_map:
+            icon_char = material_icons_map[item_id]
+            use_material = True
+        else:
+            icon_char = icon
+            use_material = False
+        
+        # Container button
+        btn = QPushButton()
+        btn.setObjectName(f"navItem_{item_id}")
+        btn.setCheckable(True)
+        btn.setProperty("item_id", item_id)
+        btn.setProperty("label", label)
+        btn.setProperty("icon", icon_char)
+        
+        # Set minimum height for touch target
+        btn.setMinimumHeight(40)
+        
+        # Create horizontal layout inside button
+        btn_layout = QHBoxLayout(btn)
+        btn_layout.setContentsMargins(12, 8, 12, 8)
+        btn_layout.setSpacing(10)
+        
+        # Store layout reference for responsive adjustments
+        btn._btn_layout = btn_layout
+        
+        # Icon block
+        icon_label = QLabel(icon_char)
+        icon_label.setObjectName(f"navIcon_{item_id}")
+        icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        
+        # Apply Material Icons font if available
+        if use_material and self.material_font:
+            icon_label.setFont(self.material_font)
+            icon_label.setStyleSheet("""
+                QLabel {
+                    background-color: transparent;
+                    border: none;
+                    padding: 0px;
+                    color: #666666;
+                }
+            """)
+        else:
+            # Fallback to emoji styling
+            icon_label.setStyleSheet("""
+                QLabel {
+                    font-size: 24px;
+                    background-color: transparent;
+                    border: none;
+                    padding: 0px;
+                }
+            """)
+        
+        btn_layout.addWidget(icon_label)
+        
+        # Text block
+        text_label = QLabel(label)
+        text_label.setObjectName(f"navText_{item_id}")
+        text_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        text_label.setStyleSheet("""
+            QLabel {
+                font-size: 13px;
+                background-color: transparent;
+                border: none;
+                padding: 0px;
+                color: #333333;
+            }
+        """)
+        btn_layout.addWidget(text_label)
+        
+        # Store stretch reference for responsive adjustments
+        stretch_item = btn_layout.addStretch()
+        btn._stretch_item = stretch_item
+        
+        # Apply button styling
+        btn.setStyleSheet("""
+            QPushButton {
+                background-color: transparent;
+                border: none;
+                border-radius: 6px;
+                text-align: left;
+            }
+            QPushButton:hover {
+                background-color: rgba(0, 0, 0, 0.05);
+            }
+            QPushButton:checked {
+                background-color: #186f74;
+            }
+        """)
+        
+        # Store references for dynamic styling
+        btn._icon_label = icon_label
+        btn._text_label = text_label
+        
+        # Connect click signal
+        btn.clicked.connect(lambda checked, id=item_id: self._on_item_clicked(id))
+        
+        return btn
+    
+    def _create_settings_icon_button(self) -> QPushButton:
+        """Create settings icon button for bottom of sidebar."""
+        btn = QPushButton()
+        btn.setObjectName("settingsIconButton")
+        btn.setFixedHeight(40)
+        btn.setToolTip("Settings")
+        btn.setStyleSheet("""
+            QPushButton#settingsIconButton {
+                background-color: transparent;
+                border: none;
+                border-radius: 4px;
+            }
+            QPushButton#settingsIconButton:hover {
+                background-color: rgba(0, 0, 0, 0.1);
+            }
+        """)
+        
+        # Load Material Icons font for settings icon
+        if self.material_font:
+            icon_label = QLabel('\ue8b8')  # settings icon
+            icon_label.setFont(self.material_font)
+            icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            icon_label.setStyleSheet("background-color: transparent; font-size: 24px;")
+            btn_layout = QHBoxLayout(btn)
+            btn_layout.setContentsMargins(12, 8, 12, 8)
+            btn_layout.addWidget(icon_label)
+        else:
+            btn.setText("⚙️")
+            btn.setStyleSheet(btn.styleSheet() + " font-size: 24px;")
+        
+        btn.clicked.connect(lambda: self.item_clicked.emit('settings'))
+        return btn
+    
+    def _create_about_icon_button(self) -> QPushButton:
+        """Create about icon button for bottom of sidebar."""
+        btn = QPushButton()
+        btn.setObjectName("aboutIconButton")
+        btn.setFixedHeight(40)
+        btn.setToolTip("About")
+        btn.setStyleSheet("""
+            QPushButton#aboutIconButton {
+                background-color: transparent;
+                border: none;
+                border-radius: 4px;
+            }
+            QPushButton#aboutIconButton:hover {
+                background-color: rgba(0, 0, 0, 0.1);
+            }
+        """)
+        
+        # Load Material Icons font for about icon
+        if self.material_font:
+            icon_label = QLabel('\ue88e')  # info icon
+            icon_label.setFont(self.material_font)
+            icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            icon_label.setStyleSheet("background-color: transparent; font-size: 24px;")
+            btn_layout = QHBoxLayout(btn)
+            btn_layout.setContentsMargins(12, 8, 12, 8)
+            btn_layout.addWidget(icon_label)
+        else:
+            btn.setText("ℹ️")
+            btn.setStyleSheet(btn.styleSheet() + " font-size: 24px;")
+        
+        btn.clicked.connect(lambda: self.about_clicked.emit())
+        return btn
+    
+    def _on_item_clicked(self, item_id: str):
+        """Handle navigation item click."""
+        # Uncheck all items and update text/icon colors
+        for nav_id, nav_item in self.nav_items.items():
+            is_checked = nav_id == item_id
+            nav_item.setChecked(is_checked)
+            
+            # Update text color based on checked state
+            if hasattr(nav_item, '_text_label'):
+                if is_checked:
+                    nav_item._text_label.setStyleSheet("""
+                        QLabel {
+                            font-size: 13px;
+                            background-color: transparent;
+                            border: none;
+                            padding: 0px;
+                            color: white;
+                        }
+                    """)
+                else:
+                    nav_item._text_label.setStyleSheet("""
+                        QLabel {
+                            font-size: 13px;
+                            background-color: transparent;
+                            border: none;
+                            padding: 0px;
+                            color: #333333;
+                        }
+                    """)
+            
+            # Update icon color based on checked state (for Material Icons)
+            if hasattr(nav_item, '_icon_label') and self.material_font:
+                if is_checked:
+                    nav_item._icon_label.setStyleSheet("""
+                        QLabel {
+                            background-color: transparent;
+                            border: none;
+                            padding: 0px;
+                            color: white;
+                        }
+                    """)
+                else:
+                    nav_item._icon_label.setStyleSheet("""
+                        QLabel {
+                            background-color: transparent;
+                            border: none;
+                            padding: 0px;
+                            color: #666666;
+                        }
+                    """)
+        
+        # Emit signal
+        self.item_clicked.emit(item_id)
+    
+    
+    def set_active_item(self, item_id: str):
+        """Set active navigation item."""
+        for nav_id, nav_item in self.nav_items.items():
+            is_checked = nav_id == item_id
+            nav_item.setChecked(is_checked)
+            
+            # Update text color based on checked state
+            if hasattr(nav_item, '_text_label'):
+                if is_checked:
+                    nav_item._text_label.setStyleSheet("""
+                        QLabel {
+                            font-size: 13px;
+                            background-color: transparent;
+                            border: none;
+                            padding: 0px;
+                            color: white;
+                        }
+                    """)
+                else:
+                    nav_item._text_label.setStyleSheet("""
+                        QLabel {
+                            font-size: 13px;
+                            background-color: transparent;
+                            border: none;
+                            padding: 0px;
+                            color: #333333;
+                        }
+                    """)
+            
+            # Update icon color based on checked state (for Material Icons)
+            if hasattr(nav_item, '_icon_label') and self.material_font:
+                if is_checked:
+                    nav_item._icon_label.setStyleSheet("""
+                        QLabel {
+                            background-color: transparent;
+                            border: none;
+                            padding: 0px;
+                            color: white;
+                        }
+                    """)
+                else:
+                    nav_item._icon_label.setStyleSheet("""
+                        QLabel {
+                            background-color: transparent;
+                            border: none;
+                            padding: 0px;
+                            color: #666666;
+                        }
+                    """)
