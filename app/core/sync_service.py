@@ -198,6 +198,23 @@ class SyncService:
         longitude = device.get('longitude')
         
         for idx, log in enumerate(attendance_logs):
+            user_id = str(log['user_id'])
+            
+            # Check if employee sync is enabled
+            employee = self.db.get_employee(user_id, device_id)
+            if employee and employee.get('sync_enabled', 1) == 0:
+                # Skip syncing for disabled employees, but still log the attendance
+                logger.debug(f"Skipping sync for employee {user_id} (sync disabled)")
+                self.db.add_attendance_log({
+                    'user_id': user_id,
+                    'device_id': device_id,
+                    'timestamp': log['timestamp'],
+                    'punch': log.get('punch'),
+                    'status': log.get('status'),
+                    'sync_status': 'skipped'  # Mark as skipped instead of pending
+                })
+                continue
+            
             # Determine punch direction
             log_punch_direction = punch_direction
             if punch_direction == 'AUTO':
@@ -210,7 +227,7 @@ class SyncService:
             
             # Add attendance log to database
             log_id = self.db.add_attendance_log({
-                'user_id': str(log['user_id']),
+                'user_id': user_id,
                 'device_id': device_id,
                 'timestamp': log['timestamp'],
                 'punch': log.get('punch'),
@@ -220,7 +237,7 @@ class SyncService:
             
             # Sync to ERPNext
             status_code, message, record_id = self.sync_to_erpnext(
-                user_id=str(log['user_id']),
+                user_id=user_id,
                 timestamp=log['timestamp'],
                 device_id=device_id,
                 punch_direction=log_punch_direction,

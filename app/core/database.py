@@ -34,10 +34,25 @@ class Database:
     
     def connect(self):
         """Establish database connection."""
-        self.conn = sqlite3.connect(self.db_path, check_same_thread=False)
+        try:
+            if self.conn:
+                try:
+                    self.conn.close()
+                except:
+                    pass
+        except:
+            pass
+        
+        self.conn = sqlite3.connect(
+            self.db_path, 
+            check_same_thread=False,
+            timeout=10.0  # Add timeout for busy database
+        )
         self.conn.row_factory = sqlite3.Row
         # Enable foreign keys
         self.conn.execute("PRAGMA foreign_keys = ON")
+        # Enable WAL mode for better concurrency
+        self.conn.execute("PRAGMA journal_mode = WAL")
     
     def close(self):
         """Close database connection."""
@@ -80,12 +95,21 @@ class Database:
                 name TEXT,
                 uid INTEGER,
                 last_seen TIMESTAMP,
+                sync_enabled INTEGER DEFAULT 1,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (user_id, device_id),
                 FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE CASCADE
             )
         """)
+        
+        # Add sync_enabled column if it doesn't exist (migration for existing databases)
+        try:
+            cursor.execute("ALTER TABLE employees ADD COLUMN sync_enabled INTEGER DEFAULT 1")
+            self.conn.commit()
+        except Exception:
+            # Column already exists, ignore
+            pass
         
         # Attendance logs table
         cursor.execute("""
@@ -145,12 +169,32 @@ class Database:
     
     def set_config(self, key: str, value: str):
         """Set configuration value."""
-        cursor = self.conn.cursor()
-        cursor.execute(
-            "INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)",
-            (key, value)
-        )
-        self.conn.commit()
+        try:
+            # Check if connection is still valid
+            if self.conn is None:
+                self.connect()
+            
+            cursor = self.conn.cursor()
+            cursor.execute(
+                "INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)",
+                (key, value)
+            )
+            self.conn.commit()
+        except (sqlite3.Error, SystemError) as e:
+            # If commit fails, try to reconnect and retry once
+            try:
+                if self.conn:
+                    self.conn.close()
+                self.connect()
+                cursor = self.conn.cursor()
+                cursor.execute(
+                    "INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)",
+                    (key, value)
+                )
+                self.conn.commit()
+            except Exception as retry_error:
+                print(f"Error setting config after retry: {retry_error}")
+                raise
     
     def get_all_config(self) -> Dict[str, str]:
         """Get all configuration as dictionary."""
@@ -214,21 +258,44 @@ class Database:
         """Add or update an employee."""
         try:
             cursor = self.conn.cursor()
+            # Check if employee exists to preserve sync_enabled if not provided
+            existing = self.get_employee(employee['user_id'], employee['device_id'])
+            sync_enabled = employee.get('sync_enabled')
+            if sync_enabled is None:
+                # Preserve existing value or default to True
+                sync_enabled = existing.get('sync_enabled', 1) if existing else 1
+            
             cursor.execute("""
                 INSERT OR REPLACE INTO employees 
-                (user_id, device_id, name, uid, last_seen, updated_at)
-                VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                (user_id, device_id, name, uid, last_seen, sync_enabled, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """, (
                 employee['user_id'],
                 employee['device_id'],
                 employee.get('name'),
                 employee.get('uid'),
-                employee.get('last_seen')
+                employee.get('last_seen'),
+                sync_enabled
             ))
             self.conn.commit()
             return True
         except Exception as e:
             print(f"Error upserting employee: {e}")
+            return False
+    
+    def update_employee_sync_enabled(self, user_id: str, device_id: str, sync_enabled: bool) -> bool:
+        """Update sync_enabled status for an employee."""
+        try:
+            cursor = self.conn.cursor()
+            cursor.execute("""
+                UPDATE employees 
+                SET sync_enabled = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE user_id = ? AND device_id = ?
+            """, (1 if sync_enabled else 0, user_id, device_id))
+            self.conn.commit()
+            return cursor.rowcount > 0
+        except Exception as e:
+            print(f"Error updating employee sync_enabled: {e}")
             return False
     
     def get_employees(self, device_id: Optional[str] = None) -> List[Dict[str, Any]]:

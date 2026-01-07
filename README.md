@@ -79,7 +79,9 @@ Autostart is configured via Task Scheduler (future feature in Settings).
 
 ## Database
 
-The SQLite database is stored at: `~/.syncnext/syncnext.db`
+The SQLite database is stored at:
+- **Windows**: `%APPDATA%\SyncNext\syncnext.db` (typically `C:\Users\Username\AppData\Roaming\SyncNext\syncnext.db`)
+- **Linux/Mac**: `~/.syncnext/syncnext.db` (typically `/home/username/.syncnext/syncnext.db`)
 
 Tables:
 - `config`: Application configuration

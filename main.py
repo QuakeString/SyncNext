@@ -68,7 +68,21 @@ class SyncNextApp:
         self._set_application_icon()
         
         # Initialize database
-        db_path = os.path.join(os.path.expanduser("~"), ".syncnext", "syncnext.db")
+        # Use appropriate location based on OS:
+        # - Windows: %APPDATA%\SyncNext\syncnext.db (C:\Users\Username\AppData\Roaming\SyncNext\syncnext.db)
+        # - Linux/Mac: ~/.syncnext/syncnext.db
+        if self._windows_environment:
+            # Windows: Use AppData\Roaming for user data
+            appdata = os.getenv('APPDATA')
+            if appdata:
+                db_path = os.path.join(appdata, "SyncNext", "syncnext.db")
+            else:
+                # Fallback to home directory if APPDATA not available
+                db_path = os.path.join(os.path.expanduser("~"), ".syncnext", "syncnext.db")
+        else:
+            # Linux/Mac: Use hidden directory in home folder
+            db_path = os.path.join(os.path.expanduser("~"), ".syncnext", "syncnext.db")
+        
         os.makedirs(os.path.dirname(db_path), exist_ok=True)
         self.db = Database(db_path)
         
@@ -308,6 +322,10 @@ class SyncNextApp:
             self.background_service.set_erpnext_client(self.erpnext_client)
             self.health_monitor.set_erpnext_client(self.erpnext_client)
             
+            # Pass real-time connections reference to health monitor
+            # This allows health monitor to use existing connections instead of creating new ones
+            self.background_service.set_health_monitor(self.health_monitor)
+            
             # Trigger initial status check after client is set
             if hasattr(self, 'main_window') and hasattr(self.main_window, 'status_card'):
                 # Use QTimer to avoid blocking
@@ -372,6 +390,10 @@ class SyncNextApp:
                 # Update sidebar brand card
                 if hasattr(self.main_window, 'sidebar') and hasattr(self.main_window.sidebar, '_update_brand_card_style'):
                     self.main_window.sidebar._update_brand_card_style()
+                
+                # Update system tray icon for theme change
+                if hasattr(self, 'system_tray') and hasattr(self.system_tray, 'update_icon_for_theme'):
+                    self.system_tray.update_icon_for_theme()
             else:
                 logger.warning("Main window not available for theme update")
     
@@ -491,6 +513,31 @@ class SyncNextApp:
     
     def _quit_application_direct(self):
         """Quit application without confirmation."""
+        # Cancel any ongoing refresh operations immediately
+        if hasattr(self.main_window, '_refresh_thread') and self.main_window._refresh_thread and self.main_window._refresh_thread.isRunning():
+            self.main_window._refresh_thread.terminate()
+            self.main_window._refresh_thread.wait(100)  # Wait max 100ms
+            self.main_window._refresh_thread = None
+            if hasattr(self.main_window, '_refresh_worker'):
+                self.main_window._refresh_worker = None
+        
+        # Cancel status card health check thread
+        if hasattr(self.main_window, 'status_card'):
+            if hasattr(self.main_window.status_card, '_thread') and self.main_window.status_card._thread and self.main_window.status_card._thread.isRunning():
+                self.main_window.status_card._thread.terminate()
+                self.main_window.status_card._thread.wait(100)
+                self.main_window.status_card._thread = None
+                self.main_window.status_card._worker = None
+        
+        # Cancel settings widget test threads
+        if hasattr(self.main_window, 'settings_widget'):
+            if hasattr(self.main_window.settings_widget, '_test_thread') and self.main_window.settings_widget._test_thread and self.main_window.settings_widget._test_thread.isRunning():
+                self.main_window.settings_widget._test_thread.terminate()
+                self.main_window.settings_widget._test_thread.wait(100)
+                self.main_window.settings_widget._test_thread = None
+                self.main_window.settings_widget._test_worker = None
+        
+        # Stop background service (with reduced wait time)
         self.background_service.stop_service()
         self.db.close()
         self.app.quit()
@@ -523,6 +570,10 @@ class SyncNextApp:
                 # Update sidebar brand card
                 if hasattr(self.main_window, 'sidebar') and hasattr(self.main_window.sidebar, '_update_brand_card_style'):
                     self.main_window.sidebar._update_brand_card_style()
+                
+                # Update system tray icon for theme change
+                if hasattr(self, 'system_tray') and hasattr(self.system_tray, 'update_icon_for_theme'):
+                    self.system_tray.update_icon_for_theme()
     
     def _sync_now(self):
         """Trigger manual sync."""

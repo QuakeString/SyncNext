@@ -1,0 +1,62 @@
+name: Build Windows Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'  # e.g., v1.0.0, v1.2.3
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        architecture: 'x64'
+        
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        
+    - name: Convert icon to ICO
+      run: |
+        pip install Pillow cairosvg
+        python convert_icon_to_ico.py
+      continue-on-error: true
+      
+    - name: Build executable
+      run: |
+        pyinstaller SyncNext_windows.spec --clean --noconfirm
+        
+    - name: Get version from tag
+      id: get_version
+      run: |
+        $tag = "${{ github.ref_name }}"
+        $version = $tag -replace '^v', ''
+        echo "version=$version" >> $env:GITHUB_OUTPUT
+        echo "Version: $version"
+        
+    - name: Create release archive
+      run: |
+        $version = "${{ steps.get_version.outputs.version }}"
+        $archiveName = "SyncNext-Windows-$version.zip"
+        Compress-Archive -Path dist\* -DestinationPath $archiveName -Force
+        echo "ARCHIVE_NAME=$archiveName" >> $env:GITHUB_ENV
+        
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          ${{ env.ARCHIVE_NAME }}
+          dist/SyncNext.exe
+        draft: false
+        prerelease: false
+        generate_release_notes: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

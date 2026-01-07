@@ -215,68 +215,88 @@ QRadioButton::indicator:checked {
 
 /* ScrollBar */
 QScrollBar:vertical {
-    background-color: var(--surface-light);
+    background-color: transparent;
     width: 12px;
     border: none;
-    border-radius: 6px;
+    margin: 0px;
 }
 
 QScrollBar::handle:vertical {
-    background-color: var(--border);
-    border-radius: 6px;
-    min-height: 20px;
+    background-color: transparent;
 }
 
 QScrollBar::handle:vertical:hover {
-    background-color: var(--text-light);
+    background-color: transparent;
 }
 
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-    height: 0;
+    height: 0px;
+    width: 0px;
+}
+
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+    background: transparent;
 }
 
 QScrollBar:horizontal {
-    background-color: var(--surface-light);
+    background-color: transparent;
     height: 12px;
     border: none;
-    border-radius: 6px;
+    margin: 0px;
 }
 
 QScrollBar::handle:horizontal {
-    background-color: var(--border);
-    border-radius: 6px;
-    min-width: 20px;
+    background-color: transparent;
 }
 
 QScrollBar::handle:horizontal:hover {
-    background-color: var(--text-light);
+    background-color: transparent;
 }
 
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
-    width: 0;
+    height: 0px;
+    width: 0px;
+}
+
+QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
+    background: transparent;
 }
 
 /* Tab Widget */
 QTabWidget::pane {
-    border: 1px solid var(--border);
+    border: none;
     background-color: var(--surface);
-    border-radius: 4px;
+    border-top: 1px solid var(--border);
+}
+
+QTabBar {
+    background-color: transparent;
+    border: none;
 }
 
 QTabBar::tab {
     background-color: var(--surface-light);
     color: var(--text-secondary);
-    padding: 8px 16px;
-    border: none;
-    border-top-left-radius: 4px;
-    border-top-right-radius: 4px;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    padding: 10px 20px;
     margin-right: 2px;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    min-width: 80px;
+}
+
+QTabBar::tab:hover {
+    background-color: var(--border);
+    color: var(--text-primary);
 }
 
 QTabBar::tab:selected {
-    background-color: var(--surface);
+    background-color: var(--primary);
     color: var(--text-primary);
+    border: 1px solid var(--border);
     border-bottom: 2px solid var(--primary);
+    margin-bottom: -1px;
 }
 
 QTabBar::tab:hover {

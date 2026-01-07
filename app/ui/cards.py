@@ -216,9 +216,6 @@ class StatusCard(QWidget):
 class AutoSyncCard(QWidget):
     """Auto Sync card showing sync status and controls."""
     
-    # Signal emitted when auto sync is toggled
-    auto_sync_toggled = pyqtSignal(bool)
-    
     def __init__(self, parent=None):
         """Initialize auto sync card."""
         super().__init__(parent)
@@ -246,35 +243,13 @@ class AutoSyncCard(QWidget):
         self.last_sync_label = QLabel("Last sync: Never")
         layout.addWidget(self.last_sync_label)
         
-        # Buttons row
-        buttons_layout = QHBoxLayout()
-        buttons_layout.setSpacing(10)
-        
-        # Toggle button
-        self.toggle_btn = QPushButton("Enable Auto Sync")
-        self.toggle_btn.setObjectName("cardButton")
-        self.toggle_btn.setCheckable(True)
-        self.toggle_btn.clicked.connect(self._on_toggle)
-        buttons_layout.addWidget(self.toggle_btn)
-        
         # Sync now button
         self.sync_now_btn = QPushButton("Sync Now")
         self.sync_now_btn.setObjectName("cardButton")
-        buttons_layout.addWidget(self.sync_now_btn)
-        
-        layout.addLayout(buttons_layout)
-    
-    def _on_toggle(self):
-        """Handle toggle button click."""
-        enabled = self.toggle_btn.isChecked()
-        self.toggle_btn.setText("Disable Auto Sync" if enabled else "Enable Auto Sync")
-        self.status_label.setText(f"Status: {'On' if enabled else 'Off'}")
-        self.auto_sync_toggled.emit(enabled)
+        layout.addWidget(self.sync_now_btn)
     
     def set_auto_sync(self, enabled: bool):
         """Set auto sync state."""
-        self.toggle_btn.setChecked(enabled)
-        self.toggle_btn.setText("Disable Auto Sync" if enabled else "Enable Auto Sync")
         self.status_label.setText(f"Status: {'On' if enabled else 'Off'}")
     
     def set_last_sync(self, last_sync_text: str):

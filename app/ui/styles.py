@@ -2,7 +2,9 @@
 Color palette and styling for SyncNext application.
 Loads stylesheet from QSS file and applies color variables.
 """
-from PyQt6.QtCore import QFile, QTextStream
+from PyQt6.QtCore import QFile, QTextStream, Qt, QRect, QRectF
+from PyQt6.QtWidgets import QScrollBar, QScrollArea, QStyleOptionSlider, QStyle
+from PyQt6.QtGui import QColor, QPainter, QBrush, QPen
 from pathlib import Path
 import os
 
@@ -315,3 +317,167 @@ def apply_stylesheet(widget, theme: str = "light"):
     
     stylesheet = get_stylesheet(theme)
     widget.setStyleSheet(stylesheet)
+
+
+class RoundedScrollBar(QScrollBar):
+    """Custom scrollbar with rounded ends and hover effects."""
+    
+    def __init__(self, orientation, parent=None):
+        super().__init__(orientation, parent)
+        self._handle_color = QColor(192, 192, 192)  # Default gray
+        self._handle_hover_color = QColor(23, 107, 112)  # #176b70 on hover
+        self._is_hovered = False
+        self._default_width = 5
+        self._hover_width = 8
+    
+    def setHandleColor(self, color):
+        """Set the handle color."""
+        if isinstance(color, str):
+            self._handle_color = QColor(color)
+        else:
+            self._handle_color = color
+    
+    def setHandleHoverColor(self, color):
+        """Set the handle hover color."""
+        if isinstance(color, str):
+            self._handle_hover_color = QColor(color)
+        else:
+            self._handle_hover_color = color
+    
+    def enterEvent(self, event):
+        """Handle mouse enter event."""
+        self._is_hovered = True
+        # Scrollbar area stays 12px, only handle expands (handled in paintEvent)
+        self.update()
+        super().enterEvent(event)
+    
+    def leaveEvent(self, event):
+        """Handle mouse leave event."""
+        self._is_hovered = False
+        # Scrollbar area stays 12px, only handle shrinks (handled in paintEvent)
+        self.update()
+        super().leaveEvent(event)
+    
+    def paintEvent(self, event):
+        """Custom paint event to draw rounded scrollbar handle."""
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        
+        # Get the handle rectangle
+        opt = QStyleOptionSlider()
+        self.initStyleOption(opt)
+        
+        handle_rect = self.style().subControlRect(
+            QStyle.ComplexControl.CC_ScrollBar, opt, 
+            QStyle.SubControl.SC_ScrollBarSlider, self
+        )
+        
+        if handle_rect.isValid():
+            # Current handle width (5px normal, 8px on hover)
+            current_width = self._hover_width if self._is_hovered else self._default_width
+            
+            # Center the handle in the 12px scrollbar area
+            if self.orientation() == Qt.Orientation.Vertical:
+                # Center horizontally in the 12px area
+                scrollbar_area_width = 12
+                x_offset = (scrollbar_area_width - current_width) / 2.0
+                centered_rect = QRect(
+                    int(handle_rect.x() + x_offset),
+                    handle_rect.y(),
+                    current_width,
+                    handle_rect.height()
+                )
+                radius = current_width / 2.0
+            else:
+                # Center vertically in the 12px area
+                scrollbar_area_height = 12
+                y_offset = (scrollbar_area_height - current_width) / 2.0
+                centered_rect = QRect(
+                    handle_rect.x(),
+                    int(handle_rect.y() + y_offset),
+                    handle_rect.width(),
+                    current_width
+                )
+                radius = current_width / 2.0
+            
+            # Use hover color if mouse is over
+            color = self._handle_hover_color if self._is_hovered else self._handle_color
+            
+            # Draw rounded rectangle with fully rounded ends, centered
+            painter.setBrush(QBrush(color))
+            painter.setPen(QPen(Qt.PenStyle.NoPen))
+            # Use QRectF for better rendering with antialiasing
+            painter.drawRoundedRect(QRectF(centered_rect), radius, radius)
+        
+        painter.end()
+
+
+def apply_custom_scrollbar(widget, theme: str = "light"):
+    """
+    Apply custom rounded scrollbar to a widget (QScrollArea, QTextEdit, etc.).
+    
+    Args:
+        widget: Widget to apply custom scrollbar to (must have verticalScrollBar/horizontalScrollBar methods)
+        theme: Theme name ('light' or 'dark')
+    """
+    # Get theme-aware colors for scrollbar
+    colors = COLORS_DARK if theme == "dark" else COLORS_LIGHT
+    handle_color = colors.get('border', '#c0c0c0')
+    handle_hover = "#176b70"  # Use specified hover color
+    
+    # Replace default scrollbars with custom rounded scrollbars
+    # Scrollbar area is 12px, handle is 5px (centered), expands to 8px on hover
+    if hasattr(widget, 'verticalScrollBar'):
+        vertical_scrollbar = widget.verticalScrollBar()
+        if vertical_scrollbar:
+            custom_v_scrollbar = RoundedScrollBar(Qt.Orientation.Vertical, widget)
+            custom_v_scrollbar.setHandleColor(handle_color)
+            custom_v_scrollbar.setHandleHoverColor(handle_hover)
+            custom_v_scrollbar.setFixedWidth(12)  # Scrollbar area is always 12px
+            widget.setVerticalScrollBar(custom_v_scrollbar)
+    
+    if hasattr(widget, 'horizontalScrollBar'):
+        horizontal_scrollbar = widget.horizontalScrollBar()
+        if horizontal_scrollbar:
+            custom_h_scrollbar = RoundedScrollBar(Qt.Orientation.Horizontal, widget)
+            custom_h_scrollbar.setHandleColor(handle_color)
+            custom_h_scrollbar.setHandleHoverColor(handle_hover)
+            custom_h_scrollbar.setFixedHeight(12)  # Scrollbar area is always 12px
+            widget.setHorizontalScrollBar(custom_h_scrollbar)
+    
+    # Apply minimal styling to hide default scrollbar elements
+    # Scrollbar area is always 12px to accommodate hover expansion
+    scrollbar_style = """
+        QScrollBar:vertical {
+            border: none;
+            background: transparent;
+            width: 12px;
+            margin: 0px;
+        }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+            height: 0px;
+            width: 0px;
+        }
+        QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+            background: transparent;
+        }
+        QScrollBar:horizontal {
+            border: none;
+            background: transparent;
+            height: 12px;
+            margin: 0px;
+        }
+        QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+            height: 0px;
+            width: 0px;
+        }
+        QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
+            background: transparent;
+        }
+    """
+    # Append to existing stylesheet if any
+    existing_style = widget.styleSheet()
+    if existing_style:
+        widget.setStyleSheet(existing_style + scrollbar_style)
+    else:
+        widget.setStyleSheet(scrollbar_style)

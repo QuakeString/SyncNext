@@ -1,35 +1,24 @@
-# Python
+# Build artifacts
+build/
+dist/
+*.spec.bak
+*.pyc
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
+
+# Keep spec files for GitHub Actions
+!SyncNext.spec
+!SyncNext_windows.spec
+
+# Distribution / packaging
 *.egg-info/
-.installed.cfg
 *.egg
-MANIFEST
+*.whl
 
-# Virtual Environment
-venv/
-env/
-ENV/
-.venv/
-
-# PyQt6
-*.qmlc
-*.jsc
+# PyInstaller
+*.manifest
+*.spec (keep SyncNext.spec and SyncNext_windows.spec)
 
 # IDE
 .vscode/
@@ -37,35 +26,25 @@ ENV/
 *.swp
 *.swo
 *~
-.DS_Store
-
-# Logs
-*.log
-syncnext.log
-
-# Database (user data - should not be committed)
-*.db
-*.sqlite
-*.sqlite3
-~/.syncnext/
 
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# Logs
+*.log
 
 # Temporary files
 *.tmp
 *.bak
-*.swp
+*.cache
 
-# Compiled files
-*.pyc
-*.pyo
+# Windows specific
+*.exe
+*.dll
+*.pdb
 
-# Build artifacts
-build/
-dist/
-*.spec
-*.egg-info/
-*.pkg.tar.zst
-*.pkg.tar.xz
+# But keep the spec files
+!SyncNext.spec
+!SyncNext_windows.spec

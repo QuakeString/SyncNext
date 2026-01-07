@@ -2,7 +2,11 @@
 ZKT device manager for connecting and fetching data from biometric devices.
 """
 from zk import ZK
-from typing import List, Dict, Any, Optional
+try:
+    from zk import const
+except ImportError:
+    const = None
+from typing import List, Dict, Any, Optional, Callable
 from datetime import datetime, date, timedelta
 import logging
 
@@ -258,3 +262,67 @@ class DeviceManager:
         finally:
             if conn:
                 self.disconnect_device(conn)
+    
+    def register_realtime_events(self, ip: str, port: int = 4370, timeout: int = 30,
+                                callback: Optional[Callable] = None) -> Optional[Any]:
+        """
+        Register for real-time attendance events from a device.
+        
+        Args:
+            ip: Device IP address
+            port: Device port
+            timeout: Connection timeout
+            callback: Callback function to handle events (receives attendance dict)
+        
+        Returns:
+            ZK connection object with event registration or None if failed
+        """
+        conn = None
+        try:
+            conn = self.connect_device(ip, port, timeout)
+            if not conn:
+                return None
+            
+            # Register for real-time events
+            # pyzk's reg_event() only accepts a flags parameter (integer)
+            # Event flags: 0xFFFFFFFF = all events, or use const.EF_ATTLOG if available
+            try:
+                if const and hasattr(const, 'EF_ATTLOG'):
+                    # Use attendance log event flag from const module
+                    event_flag = const.EF_ATTLOG
+                elif const and hasattr(const, 'EF_ALL'):
+                    # Use all events flag
+                    event_flag = const.EF_ALL
+                else:
+                    # Fallback: use 0xFFFFFFFF for all events (common in ZKTeco devices)
+                    # This registers for attendance log events
+                    event_flag = 0xFFFFFFFF
+                
+                # Register for events (this enables the device to send events)
+                conn.reg_event(event_flag)
+                logger.info(f"Registered for real-time events from device at {ip}:{port} with flag {hex(event_flag)}")
+                
+                # Store callback in connection object for later use
+                # Note: pyzk doesn't support callbacks directly, but we'll store it
+                # and the background service will need to poll for events or handle them differently
+                if callback:
+                    # Store callback as an attribute on the connection object
+                    # The background service will need to check for events periodically
+                    conn._syncnext_callback = callback
+                    conn._syncnext_ip = ip
+                    conn._syncnext_port = port
+                
+                # Keep connection alive - don't disconnect
+                # The background service will manage this connection
+                return conn
+                
+            except Exception as reg_error:
+                logger.error(f"Error calling reg_event() on device at {ip}:{port}: {reg_error}")
+                if conn:
+                    self.disconnect_device(conn)
+                return None
+        except Exception as e:
+            logger.error(f"Error registering for real-time events from {ip}:{port}: {e}")
+            if conn:
+                self.disconnect_device(conn)
+            return None

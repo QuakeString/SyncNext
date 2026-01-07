@@ -2,8 +2,9 @@
 System tray icon and menu for SyncNext application.
 """
 from PyQt6.QtWidgets import QSystemTrayIcon, QMenu
-from PyQt6.QtGui import QIcon, QAction
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtGui import QIcon, QAction, QPixmap, QPainter
+from PyQt6.QtSvg import QSvgRenderer
+from PyQt6.QtCore import QObject, pyqtSignal, Qt, QSize
 import os
 from pathlib import Path
 
@@ -31,16 +32,17 @@ class SystemTray(QObject):
         self.menu = QMenu()
         self.auto_sync_action = None
         self._auto_sync_enabled = False
+        self._current_theme = 'light'  # Track current theme
         self._setup_menu()
         self._setup_icon()
     
     def _get_icon_path(self) -> str:
-        """Get path to application icon."""
+        """Get path to monochrome application icon."""
         # Get SyncNext directory (parent of app directory)
         syncnext_dir = Path(__file__).parent.parent.parent
         icon_paths = [
-            syncnext_dir / "resources" / "icons" / "SynNext.svg",  # Primary: SyncNext/resources/icons/
-            Path.cwd() / "resources" / "icons" / "SynNext.svg",  # Fallback: current directory
+            syncnext_dir / "resources" / "icons" / "SynNext_monochrome.svg",  # Primary: SyncNext/resources/icons/
+            Path.cwd() / "resources" / "icons" / "SynNext_monochrome.svg",  # Fallback: current directory
         ]
         
         for path in icon_paths:
@@ -49,11 +51,77 @@ class SystemTray(QObject):
         
         return None
     
+    def _is_dark_mode(self) -> bool:
+        """Check if dark mode is currently active."""
+        try:
+            from ..core.database import Database
+            from .styles import detect_system_theme
+            import os
+            
+            db_path = os.path.join(os.path.expanduser("~"), ".syncnext", "syncnext.db")
+            if os.path.exists(db_path):
+                db = Database(db_path)
+                theme_mode = db.get_config('theme_mode', 'auto')
+                if theme_mode == 'auto':
+                    system_theme = detect_system_theme()
+                    return (system_theme == 'dark')
+                elif theme_mode == 'dark':
+                    return True
+            return False
+        except Exception:
+            # Fallback to system theme detection
+            try:
+                from .styles import detect_system_theme
+                return (detect_system_theme() == 'dark')
+            except Exception:
+                return False
+    
+    def _create_inverted_icon(self, icon_path: str) -> QIcon:
+        """Create an inverted version of the icon for dark mode."""
+        # Use QSvgRenderer for SVG files
+        renderer = QSvgRenderer(icon_path)
+        if not renderer.isValid():
+            # Fallback to QIcon if SVG renderer fails
+            return QIcon(icon_path)
+        
+        # Render SVG to pixmap at a reasonable size (system tray icons are typically 16-24px)
+        size = QSize(24, 24)
+        pixmap = QPixmap(size)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        
+        painter = QPainter(pixmap)
+        renderer.render(painter)
+        painter.end()
+        
+        # Create inverted pixmap
+        inverted_pixmap = QPixmap(size)
+        inverted_pixmap.fill(Qt.GlobalColor.transparent)
+        
+        painter = QPainter(inverted_pixmap)
+        # Draw original
+        painter.drawPixmap(0, 0, pixmap)
+        # Invert colors using difference blend mode
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Difference)
+        painter.fillRect(pixmap.rect(), Qt.GlobalColor.white)
+        painter.end()
+        
+        return QIcon(inverted_pixmap)
+    
     def _setup_icon(self):
-        """Setup system tray icon."""
+        """Setup system tray icon with theme-aware coloring."""
         icon_path = self._get_icon_path()
         if icon_path:
-            icon = QIcon(icon_path)
+            # Check if dark mode is active
+            is_dark = self._is_dark_mode()
+            self._current_theme = 'dark' if is_dark else 'light'
+            
+            if is_dark:
+                # Invert colors for dark mode
+                icon = self._create_inverted_icon(icon_path)
+            else:
+                # Use normal icon for light mode
+                icon = QIcon(icon_path)
+            
             self.tray_icon.setIcon(icon)
         else:
             # Fallback to default icon if not found
@@ -62,6 +130,10 @@ class SystemTray(QObject):
         self.tray_icon.setToolTip("SyncNext - Biometric Attendance Sync")
         self.tray_icon.activated.connect(self._on_tray_activated)
         self.tray_icon.setContextMenu(self.menu)
+    
+    def update_icon_for_theme(self):
+        """Update icon when theme changes."""
+        self._setup_icon()
     
     def _setup_menu(self):
         """Setup context menu."""

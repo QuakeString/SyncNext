@@ -1,3 +1,6 @@
 PyQt6>=6.6.0
 pyzk
 requests>=2.31.0
+matplotlib>=3.5.0
+openpyxl>=3.1.0
+pyinstaller>=5.13.0

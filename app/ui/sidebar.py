@@ -117,13 +117,13 @@ class Sidebar(QWidget):
         self.bottom_row.setContentsMargins(0, 0, 0, 0)
         self.bottom_row.setSpacing(8)
         
-        # Settings icon button
-        self.settings_btn = self._create_settings_icon_button()
-        self.bottom_row.addWidget(self.settings_btn)
-        
-        # About icon button
+        # About icon button (added first for vertical mode - will be on top)
         self.about_btn = self._create_about_icon_button()
         self.bottom_row.addWidget(self.about_btn)
+        
+        # Settings icon button (added second - will be below about in vertical mode)
+        self.settings_btn = self._create_settings_icon_button()
+        self.bottom_row.addWidget(self.settings_btn)
         
         layout.addWidget(self.bottom_container)
         
@@ -421,7 +421,8 @@ class Sidebar(QWidget):
         
         # Selected colors: light mode uses teal, dark mode uses white
         selected_text_color = '#186f74' if not is_dark_theme else 'white'
-        selected_bg_color = 'rgba(185, 255, 245, 128)' if not is_dark_theme else '#186f74'  # 50% alpha for light mode
+        selected_bg_color = '#e1f4f0'  # Same for both light and dark mode
+        border_style = '1px solid #f0f0f0'  # Same for both light and dark mode
         
         # Deselect all navigation items
         self._deselect_all_nav_items()
@@ -439,6 +440,7 @@ class Sidebar(QWidget):
             }}
             QPushButton#settingsIconButton:checked {{
                 background-color: {selected_bg_color};
+                border: {border_style};
             }}
         """)
         if hasattr(self.settings_btn, '_icon_label'):
@@ -527,9 +529,36 @@ class Sidebar(QWidget):
             """)
             if hasattr(self.settings_btn, '_icon_label'):
                 self.settings_btn._icon_label.setStyleSheet(f"background-color: transparent; font-size: 24px; color: {unselected_color};")
+        
+        # Update about button icon color to match
+        if hasattr(self, 'about_btn') and hasattr(self.about_btn, '_icon_label'):
+            self.about_btn._icon_label.setStyleSheet(f"background-color: transparent; font-size: 24px; color: {unselected_color};")
     
     def _create_about_icon_button(self) -> QPushButton:
         """Create about icon button for bottom of sidebar."""
+        # Get current theme for initial color
+        from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
+        from ..core.database import Database
+        import os
+        
+        is_dark_theme = False
+        try:
+            db_path = os.path.join(os.path.expanduser("~"), ".syncnext", "syncnext.db")
+            if os.path.exists(db_path):
+                db = Database(db_path)
+                theme_mode = db.get_config('theme_mode', 'auto')
+                if theme_mode == 'auto':
+                    system_theme = detect_system_theme()
+                    is_dark_theme = (system_theme == 'dark')
+                elif theme_mode == 'dark':
+                    is_dark_theme = True
+        except Exception:
+            system_theme = detect_system_theme()
+            is_dark_theme = (system_theme == 'dark')
+        
+        # Unselected color should match settings icon
+        unselected_color = '#bdc3c7' if is_dark_theme else '#666666'
+        
         btn = QPushButton()
         btn.setObjectName("aboutIconButton")
         btn.setFixedHeight(40)
@@ -538,22 +567,24 @@ class Sidebar(QWidget):
             QPushButton#aboutIconButton {
                 background-color: transparent;
                 border: none;
-                border-radius: 4px;
+                border-radius: 6px;
             }
             QPushButton#aboutIconButton:hover {
-                background-color: rgba(0, 0, 0, 0.1);
+                background-color: rgba(0, 0, 0, 0.05);
             }
         """)
         
         # Load Material Icons font for about icon
         if self.material_font:
             icon_label = QLabel('\ue88e')  # info icon
+            icon_label.setObjectName("aboutIconLabel")
             icon_label.setFont(self.material_font)
             icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            icon_label.setStyleSheet("background-color: transparent; font-size: 24px;")
+            icon_label.setStyleSheet(f"background-color: transparent; font-size: 24px; color: {unselected_color};")
             btn_layout = QHBoxLayout(btn)
             btn_layout.setContentsMargins(12, 8, 12, 8)
             btn_layout.addWidget(icon_label)
+            btn._icon_label = icon_label  # Store reference for styling
         else:
             btn.setText("ℹ️")
             btn.setStyleSheet(btn.styleSheet() + " font-size: 24px;")
@@ -587,6 +618,9 @@ class Sidebar(QWidget):
             unselected_color = '#bdc3c7' if is_dark_theme else '#666666'
             if hasattr(self.settings_btn, '_icon_label'):
                 self.settings_btn._icon_label.setStyleSheet(f"background-color: transparent; font-size: 24px; color: {unselected_color};")
+            # Update about button icon color to match
+            if hasattr(self, 'about_btn') and hasattr(self.about_btn, '_icon_label'):
+                self.about_btn._icon_label.setStyleSheet(f"background-color: transparent; font-size: 24px; color: {unselected_color};")
         
         # Get current theme colors
         from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
@@ -613,7 +647,8 @@ class Sidebar(QWidget):
         unselected_color = '#bdc3c7' if is_dark_theme else '#666666'  # Match icon color
         # Selected colors: light mode uses teal, dark mode uses white
         selected_text_color = '#186f74' if not is_dark_theme else 'white'
-        selected_bg_color = 'rgba(185, 255, 245, 128)' if not is_dark_theme else '#186f74'  # 50% alpha for light mode
+        selected_bg_color = '#e1f4f0' if not is_dark_theme else '#186f74'
+        border_style = '1px solid #f0f0f0' if not is_dark_theme else 'none'
         
         # Uncheck all items and update text/icon colors
         for nav_id, nav_item in self.nav_items.items():
@@ -633,6 +668,7 @@ class Sidebar(QWidget):
                 }}
                 QPushButton:checked {{
                     background-color: {selected_bg_color};
+                    border: {border_style};
                 }}
             """)
             
@@ -710,6 +746,9 @@ class Sidebar(QWidget):
             unselected_color = '#bdc3c7' if is_dark_theme else '#666666'
             if hasattr(self.settings_btn, '_icon_label'):
                 self.settings_btn._icon_label.setStyleSheet(f"background-color: transparent; font-size: 24px; color: {unselected_color};")
+            # Update about button icon color to match
+            if hasattr(self, 'about_btn') and hasattr(self.about_btn, '_icon_label'):
+                self.about_btn._icon_label.setStyleSheet(f"background-color: transparent; font-size: 24px; color: {unselected_color};")
         
         # Get current theme colors
         from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
@@ -736,7 +775,8 @@ class Sidebar(QWidget):
         unselected_color = '#bdc3c7' if is_dark_theme else '#666666'  # Match icon color
         # Selected colors: light mode uses teal, dark mode uses white
         selected_text_color = '#186f74' if not is_dark_theme else 'white'
-        selected_bg_color = 'rgba(185, 255, 245, 128)' if not is_dark_theme else '#186f74'  # 50% alpha for light mode
+        selected_bg_color = '#e1f4f0' if not is_dark_theme else '#186f74'
+        border_style = '1px solid #f0f0f0' if not is_dark_theme else 'none'
         
         for nav_id, nav_item in self.nav_items.items():
             is_checked = nav_id == item_id
@@ -755,6 +795,7 @@ class Sidebar(QWidget):
                 }}
                 QPushButton:checked {{
                     background-color: {selected_bg_color};
+                    border: {border_style};
                 }}
             """)
             
