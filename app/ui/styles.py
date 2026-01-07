@@ -27,16 +27,26 @@ COLORS_LIGHT = {
     'error': '#f44336',
     'warning': '#ff9800',
     'info': '#2196f3',
+    # Card-specific colors for light theme
+    'card_status_bg': '#d4edda',
+    'card_status_border': '#c3e6cb',
+    'card_status_button': '#c3e6cb',
+    'card_status_button_hover': '#b1dfbb',
+    'card_sync_bg': '#e2d5f1',
+    'card_sync_border': '#d4c4e8',
+    'card_sync_button': '#d4c4e8',
+    'card_sync_button_hover': '#c4b4d8',
+    'brand_card_bg': '#f3ffff',
 }
 
-# Darkly theme colors (dark theme inspired by KDE Darkly)
-COLORS_DARKLY = {
+# Dark theme colors
+COLORS_DARK = {
     'primary': '#3daee9',  # KDE blue
     'primary_dark': '#2980b9',
     'primary_light': '#5dade2',
     'secondary': '#1a8a91',
     'accent': '#22a8b0',
-    'background': '#232629',  # Dark background
+    'background': '#1e2124',  # Darker background for better contrast
     'surface': '#2b2e32',  # Dark surface
     'surface_light': '#32363a',  # Lighter surface for elevated elements
     'text_primary': '#eff0f1',  # Light text
@@ -48,23 +58,33 @@ COLORS_DARKLY = {
     'error': '#da4453',
     'warning': '#f39c12',
     'info': '#3498db',
+    # Card-specific colors for dark theme
+    'card_status_bg': '#1e3a2e',  # Dark green for status card
+    'card_status_border': '#2d5a3f',
+    'card_status_button': '#2d5a3f',
+    'card_status_button_hover': '#3d6a4f',
+    'card_sync_bg': '#2e1e3a',  # Dark purple for sync card
+    'card_sync_border': '#3d2d5a',
+    'card_sync_button': '#3d2d5a',
+    'card_sync_button_hover': '#4d3d6a',
+    'brand_card_bg': '#1a2e3a',  # Darker, more subtle background for brand card
 }
 
-# Default to darkly theme
-COLORS = COLORS_DARKLY
+# Default to light theme
+COLORS = COLORS_LIGHT
 
 
-def _get_stylesheet_path(theme: str = "darkly") -> str:
+def _get_stylesheet_path(theme: str = "light") -> str:
     """
     Get path to stylesheet file.
     Uses paths relative to SyncNext directory for self-contained operation.
     
     Args:
-        theme: Theme name ('darkly' or 'default')
+        theme: Theme name ('light' or 'dark')
     """
     # Get SyncNext directory (parent of app directory)
     syncnext_dir = Path(__file__).parent.parent.parent
-    stylesheet_name = "styles_darkly.qss" if theme == "darkly" else "styles.qss"
+    stylesheet_name = "styles_dark.qss" if theme == "dark" else "styles.qss"
     
     # Try paths relative to SyncNext directory first (self-contained)
     stylesheet_paths = [
@@ -72,8 +92,8 @@ def _get_stylesheet_path(theme: str = "darkly") -> str:
         Path.cwd() / "resources" / stylesheet_name,  # Fallback: current directory
     ]
     
-    # Fallback to default styles.qss if darkly not found
-    if theme == "darkly":
+    # Fallback to default styles.qss if dark not found
+    if theme == "dark":
         fallback_paths = [
             syncnext_dir / "resources" / "styles.qss",
             Path.cwd() / "resources" / "styles.qss",
@@ -87,13 +107,13 @@ def _get_stylesheet_path(theme: str = "darkly") -> str:
     return None
 
 
-def get_stylesheet(theme: str = "darkly") -> str:
+def get_stylesheet(theme: str = "light") -> str:
     """
     Load and process stylesheet from QSS file.
     Replaces CSS variables with actual color values.
     
     Args:
-        theme: Theme name ('darkly' or 'default')
+        theme: Theme name ('light' or 'dark')
     """
     stylesheet_path = _get_stylesheet_path(theme)
     
@@ -103,7 +123,7 @@ def get_stylesheet(theme: str = "darkly") -> str:
     
     try:
         # Select color palette based on theme
-        colors = COLORS_DARKLY if theme == "darkly" else COLORS_LIGHT
+        colors = COLORS_DARK if theme == "dark" else COLORS_LIGHT
         
         # Read stylesheet file
         with open(stylesheet_path, 'r', encoding='utf-8') as f:
@@ -133,12 +153,12 @@ def get_stylesheet(theme: str = "darkly") -> str:
         
     except Exception as e:
         print(f"Error loading stylesheet: {e}")
-        return _get_fallback_stylesheet()
+        return _get_fallback_stylesheet(theme)
 
 
-def _get_fallback_stylesheet(theme: str = "darkly") -> str:
+def _get_fallback_stylesheet(theme: str = "light") -> str:
     """Fallback stylesheet if file cannot be loaded."""
-    colors = COLORS_DARKLY if theme == "darkly" else COLORS_LIGHT
+    colors = COLORS_DARK if theme == "dark" else COLORS_LIGHT
     return f"""
         QPushButton {{
             background-color: {colors['primary']};
@@ -188,7 +208,96 @@ def _is_windows() -> bool:
     return sys.platform == 'win32'
 
 
-def apply_stylesheet(widget, theme: str = "darkly"):
+def detect_system_theme() -> str:
+    """
+    Detect system theme preference (light or dark).
+    
+    Returns:
+        'light' or 'dark' based on system preference
+    """
+    import sys
+    
+    if sys.platform == 'win32':
+        # Windows: Check registry for theme preference
+        try:
+            import winreg
+            key = winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER,
+                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+            )
+            try:
+                value, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
+                winreg.CloseKey(key)
+                return 'dark' if value == 0 else 'light'
+            except FileNotFoundError:
+                winreg.CloseKey(key)
+        except Exception:
+            pass
+        return 'light'  # Default to light on Windows
+    
+    # Linux: Check various environment variables and config files
+    # Check GTK theme
+    gtk_theme = os.environ.get('GTK_THEME', '').lower()
+    if 'dark' in gtk_theme:
+        return 'dark'
+    
+    # Check GNOME settings
+    try:
+        import subprocess
+        result = subprocess.run(
+            ['gsettings', 'get', 'org.gnome.desktop.interface', 'gtk-theme'],
+            capture_output=True,
+            text=True,
+            timeout=1
+        )
+        if result.returncode == 0 and 'dark' in result.stdout.lower():
+            return 'dark'
+    except Exception:
+        pass
+    
+    # Check KDE color scheme
+    kde_config = os.path.expanduser('~/.config/kdeglobals')
+    if os.path.exists(kde_config):
+        try:
+            import re
+            with open(kde_config, 'r') as f:
+                content = f.read()
+                # Look for ColorScheme=... line
+                match = re.search(r'ColorScheme=([^\n]+)', content, re.IGNORECASE)
+                if match:
+                    scheme_name = match.group(1).strip().lower()
+                    # Check if scheme name contains "dark" or is a known dark scheme
+                    dark_keywords = ['dark', 'breeze dark', 'arc dark', 'adapta dark', 'materia dark', 'kairn dark']
+                    if any(keyword in scheme_name for keyword in dark_keywords):
+                        return 'dark'
+                    # If it contains "light", it's definitely light
+                    if 'light' in scheme_name:
+                        return 'light'
+                    # Also check for explicit dark indicators
+                    if 'ColorScheme=Dark' in content or 'colorScheme=Dark' in content:
+                        return 'dark'
+        except Exception as e:
+            # Log error for debugging
+            import logging
+            logging.debug(f"Error reading KDE config: {e}")
+            pass
+    
+    # Check Xfce theme
+    xfce_config = os.path.expanduser('~/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml')
+    if os.path.exists(xfce_config):
+        try:
+            with open(xfce_config, 'r') as f:
+                content = f.read()
+                if 'dark' in content.lower():
+                    return 'dark'
+        except Exception:
+            pass
+    
+    # Default to light
+    return 'light'
+
+
+def apply_stylesheet(widget, theme: str = "light"):
     """
     Apply stylesheet to a widget.
     
@@ -198,7 +307,7 @@ def apply_stylesheet(widget, theme: str = "darkly"):
     
     Args:
         widget: Widget to apply stylesheet to
-        theme: Theme name ('darkly' or 'default')
+        theme: Theme name ('light' or 'dark')
     """
     # Don't apply custom stylesheet on KDE or Windows - let system handle it
     if _is_kde_environment() or _is_windows():

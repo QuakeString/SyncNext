@@ -1,0 +1,524 @@
+/* SyncNext Stylesheet */
+/* Color Variables - Updated dynamically by styles.py */
+
+/* Global Variables */
+* {
+    font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+}
+
+/* Main Window */
+QMainWindow {
+    background-color: var(--background);
+}
+
+/* Buttons */
+QPushButton {
+    background-color: var(--primary);
+    color: var(--surface);
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    min-height: 28px;
+    max-height: 28px;
+}
+
+QPushButton:hover {
+    background-color: var(--primary-light);
+}
+
+QPushButton:pressed {
+    background-color: var(--primary-dark);
+}
+
+QPushButton:disabled {
+    background-color: var(--border);
+    color: var(--text-light);
+}
+
+QPushButton[class="secondary"] {
+    background-color: var(--secondary);
+}
+
+QPushButton[class="secondary"]:hover {
+    background-color: var(--accent);
+}
+
+QPushButton[class="success"] {
+    background-color: var(--success);
+}
+
+QPushButton[class="error"] {
+    background-color: var(--error);
+}
+
+QPushButton[class="warning"] {
+    background-color: var(--warning);
+}
+
+QPushButton[class="outline"] {
+    background-color: transparent;
+    border: 2px solid var(--primary);
+    color: var(--primary);
+}
+
+QPushButton[class="outline"]:hover {
+    background-color: var(--primary);
+    color: var(--surface);
+}
+
+QPushButton[class="icon"] {
+    background-color: transparent;
+    border: none;
+    padding: 8px;
+    border-radius: 4px;
+}
+
+QPushButton[class="icon"]:hover {
+    background-color: var(--border-light);
+}
+
+/* Line Edits */
+QLineEdit {
+    background-color: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--text-primary);
+    selection-background-color: var(--primary-light);
+}
+
+QLineEdit:focus {
+    border-color: var(--primary);
+}
+
+QLineEdit:disabled {
+    background-color: var(--border-light);
+    color: var(--text-light);
+}
+
+/* Labels */
+QLabel {
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+QLabel[class="heading"] {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+QLabel[class="subheading"] {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+QLabel[class="caption"] {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+QLabel[class="success"] {
+    color: var(--success);
+}
+
+QLabel[class="error"] {
+    color: var(--error);
+}
+
+QLabel[class="warning"] {
+    color: var(--warning);
+}
+
+/* Combo Box */
+QComboBox {
+    background-color: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--text-primary);
+    min-height: 36px;
+}
+
+QComboBox:hover {
+    border-color: var(--primary);
+}
+
+QComboBox:focus {
+    border-color: var(--primary);
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 30px;
+}
+
+QComboBox::down-arrow {
+    image: none;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid var(--text-secondary);
+    width: 0;
+    height: 0;
+}
+
+QComboBox QAbstractItemView {
+    background-color: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    selection-background-color: var(--primary-light);
+    selection-color: var(--surface);
+}
+
+/* Spin Box */
+QSpinBox, QDoubleSpinBox {
+    background-color: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+QSpinBox:focus, QDoubleSpinBox:focus {
+    border-color: var(--primary);
+}
+
+/* Check Box */
+QCheckBox {
+    font-size: 14px;
+    color: var(--text-primary);
+    spacing: 8px;
+}
+
+QCheckBox::indicator {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    background-color: var(--surface);
+}
+
+QCheckBox::indicator:hover {
+    border-color: var(--primary);
+}
+
+QCheckBox::indicator:checked {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    image: none;
+}
+
+QCheckBox::indicator:checked::after {
+    content: "✓";
+    color: var(--surface);
+    font-weight: bold;
+}
+
+/* Radio Button */
+QRadioButton {
+    font-size: 14px;
+    color: var(--text-primary);
+    spacing: 8px;
+}
+
+QRadioButton::indicator {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background-color: var(--surface);
+}
+
+QRadioButton::indicator:hover {
+    border-color: var(--primary);
+}
+
+QRadioButton::indicator:checked {
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+
+/* Table View */
+QTableView {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    gridline-color: var(--border-light);
+    selection-background-color: var(--primary-light);
+    selection-color: var(--surface);
+}
+
+QHeaderView::section {
+    background-color: var(--primary);
+    color: var(--surface);
+    padding: 10px;
+    border: none;
+    font-weight: 500;
+}
+
+/* Scroll Bar */
+QScrollBar:vertical {
+    background-color: var(--border-light);
+    width: 12px;
+    border: none;
+    border-radius: 6px;
+}
+
+QScrollBar::handle:vertical {
+    background-color: var(--border);
+    min-height: 30px;
+    border-radius: 6px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background-color: var(--text-secondary);
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+QScrollBar:horizontal {
+    background-color: var(--border-light);
+    height: 12px;
+    border: none;
+    border-radius: 6px;
+}
+
+QScrollBar::handle:horizontal {
+    background-color: var(--border);
+    min-width: 30px;
+    border-radius: 6px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background-color: var(--text-secondary);
+}
+
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0px;
+}
+
+/* Group Box */
+QGroupBox {
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    padding: 0 8px;
+    background-color: var(--background);
+}
+
+/* Tab Widget */
+QTabWidget::pane {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--surface);
+}
+
+QTabBar::tab {
+    background-color: var(--border-light);
+    color: var(--text-secondary);
+    border: none;
+    padding: 10px 20px;
+    margin-right: 2px;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+}
+
+QTabBar::tab:hover {
+    background-color: var(--border);
+    color: var(--text-primary);
+}
+
+QTabBar::tab:selected {
+    background-color: var(--primary);
+    color: var(--surface);
+}
+
+/* Progress Bar */
+QProgressBar {
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    text-align: center;
+    background-color: var(--border-light);
+    color: var(--text-primary);
+    height: 24px;
+}
+
+QProgressBar::chunk {
+    background-color: var(--primary);
+    border-radius: 4px;
+}
+
+/* Status Indicator */
+QLabel[class="status_online"] {
+    background-color: var(--success);
+    border-radius: 10px;
+    min-width: 20px;
+    max-width: 20px;
+    min-height: 20px;
+    max-height: 20px;
+}
+
+QLabel[class="status_offline"] {
+    background-color: var(--error);
+    border-radius: 10px;
+    min-width: 20px;
+    max-width: 20px;
+    min-height: 20px;
+    max-height: 20px;
+}
+
+QLabel[class="status_unknown"] {
+    background-color: var(--warning);
+    border-radius: 10px;
+    min-width: 20px;
+    max-width: 20px;
+    min-height: 20px;
+    max-height: 20px;
+}
+
+/* Sidebar - Light Style */
+QWidget#sidebar {
+    background-color: transparent;
+    border: none;
+}
+
+QWidget#sidebarContainer {
+    background-color: #f8f8f8;
+    border: 1px solid #ececec;
+    border-radius: 15px;
+    /* Shadow effect is applied via QGraphicsDropShadowEffect in Python code */
+    /* Ensure items inside don't have their own shadows */
+}
+
+QWidget#sidebarContainer > * {
+    /* Remove any shadows from child items */
+}
+
+/* Nav items styled directly in Python for consistent cross-platform behavior */
+
+/* Card Widget */
+QWidget[class="card"] {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+}
+
+/* Menu */
+QMenu {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px;
+}
+
+QMenu::item {
+    padding: 8px 24px;
+    border-radius: 4px;
+}
+
+QMenu::item:selected {
+    background-color: var(--primary-light);
+    color: var(--surface);
+}
+
+QMenu::separator {
+    height: 1px;
+    background-color: var(--border);
+    margin: 4px 0;
+}
+
+/* Tool Tip */
+QToolTip {
+    background-color: var(--text-primary);
+    color: var(--surface);
+    border: none;
+    border-radius: 4px;
+    padding: 6px 10px;
+}
+
+/* Message Box */
+QMessageBox {
+    background-color: var(--surface);
+}
+
+QMessageBox QPushButton {
+    min-width: 80px;
+}
+
+/* Animations */
+/* Button hover animation */
+QPushButton {
+    transition: background-color 0.2s ease;
+}
+
+QPushButton:hover {
+    transition: background-color 0.2s ease;
+}
+
+/* Input focus animation */
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
+    transition: border-color 0.2s ease;
+}
+
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {
+    transition: border-color 0.2s ease;
+}
+
+/* Status indicator pulse animation */
+QLabel[class="status_online"] {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.7;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+/* Progress bar animation */
+QProgressBar::chunk {
+    animation: progress-animation 1s linear infinite;
+}
+
+@keyframes progress-animation {
+    0% {
+        background-position: 0% 0%;
+    }
+    100% {
+        background-position: 100% 0%;
+    }
+}
+
+/* Tab transition */
+QTabBar::tab {
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Smooth scrollbar */
+QScrollBar::handle {
+    transition: background-color 0.2s ease;
+}

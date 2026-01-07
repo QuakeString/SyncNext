@@ -1,0 +1,688 @@
+/* SyncNext Darkly-Inspired Stylesheet */
+/* Modern dark theme inspired by KDE Darkly style */
+
+/* Color Variables - Darkly Theme Colors */
+/* These will be replaced by styles.py with actual values */
+
+/* Global Variables */
+* {
+    font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+}
+
+/* Main Window */
+QMainWindow {
+    background-color: var(--background);
+    color: var(--text-primary);
+}
+
+/* Buttons - Darkly Style */
+QPushButton {
+    background-color: var(--primary);
+    color: var(--surface);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    min-height: 32px;
+    max-height: 32px;
+}
+
+QPushButton:hover {
+    background-color: var(--primary-light);
+    transform: translateY(-1px);
+}
+
+QPushButton:pressed {
+    background-color: var(--primary-dark);
+    transform: translateY(0px);
+}
+
+QPushButton:disabled {
+    background-color: var(--border);
+    color: var(--text-light);
+    opacity: 0.6;
+}
+
+QPushButton[class="secondary"] {
+    background-color: var(--secondary);
+}
+
+QPushButton[class="secondary"]:hover {
+    background-color: var(--accent);
+}
+
+QPushButton[class="success"] {
+    background-color: var(--success);
+}
+
+QPushButton[class="error"] {
+    background-color: var(--error);
+}
+
+QPushButton[class="warning"] {
+    background-color: var(--warning);
+}
+
+QPushButton[class="outline"] {
+    background-color: transparent;
+    border: 2px solid var(--primary);
+    color: var(--primary);
+}
+
+QPushButton[class="outline"]:hover {
+    background-color: var(--primary);
+    color: var(--surface);
+    border-color: var(--primary-light);
+}
+
+QPushButton[class="icon"] {
+    background-color: transparent;
+    border: none;
+    padding: 8px;
+    border-radius: 6px;
+    min-height: 32px;
+    max-height: 32px;
+}
+
+QPushButton[class="icon"]:hover {
+    background-color: var(--border-light);
+}
+
+/* Line Edits - Darkly Style */
+QLineEdit {
+    background-color: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--text-primary);
+    selection-background-color: var(--primary-light);
+    selection-color: var(--surface);
+}
+
+QLineEdit:focus {
+    border-color: var(--primary);
+    background-color: var(--surface);
+}
+
+QLineEdit:disabled {
+    background-color: var(--border-light);
+    color: var(--text-light);
+    border-color: var(--border);
+}
+
+/* Labels */
+QLabel {
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+QLabel[class="heading"] {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+QLabel[class="subheading"] {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+QLabel[class="caption"] {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+QLabel[class="success"] {
+    color: var(--success);
+}
+
+QLabel[class="error"] {
+    color: var(--error);
+}
+
+QLabel[class="warning"] {
+    color: var(--warning);
+}
+
+/* Combo Box - Darkly Style */
+QComboBox {
+    background-color: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--text-primary);
+    min-height: 36px;
+}
+
+QComboBox:hover {
+    border-color: var(--primary);
+    background-color: var(--surface);
+}
+
+QComboBox:focus {
+    border-color: var(--primary);
+    background-color: var(--surface);
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 32px;
+    border-top-right-radius: 8px;
+    border-bottom-right-radius: 8px;
+}
+
+QComboBox::down-arrow {
+    image: none;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 6px solid var(--text-secondary);
+    width: 0;
+    height: 0;
+    margin-right: 8px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    selection-background-color: var(--primary-light);
+    selection-color: var(--surface);
+    padding: 4px;
+}
+
+QComboBox QAbstractItemView::item {
+    padding: 8px 12px;
+    border-radius: 4px;
+    min-height: 24px;
+}
+
+QComboBox QAbstractItemView::item:hover {
+    background-color: var(--border-light);
+}
+
+/* Spin Box - Darkly Style */
+QSpinBox, QDoubleSpinBox {
+    background-color: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--text-primary);
+    min-height: 36px;
+}
+
+QSpinBox:focus, QDoubleSpinBox:focus {
+    border-color: var(--primary);
+}
+
+QSpinBox::up-button, QSpinBox::down-button,
+QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {
+    background-color: var(--border-light);
+    border: none;
+    border-radius: 4px;
+    width: 20px;
+}
+
+QSpinBox::up-button:hover, QSpinBox::down-button:hover,
+QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {
+    background-color: var(--border);
+}
+
+/* Check Box - Darkly Style */
+QCheckBox {
+    font-size: 14px;
+    color: var(--text-primary);
+    spacing: 10px;
+}
+
+QCheckBox::indicator {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--surface);
+}
+
+QCheckBox::indicator:hover {
+    border-color: var(--primary);
+    background-color: var(--border-light);
+}
+
+QCheckBox::indicator:checked {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    image: none;
+}
+
+QCheckBox::indicator:checked::after {
+    content: "✓";
+    color: var(--surface);
+    font-weight: bold;
+    font-size: 14px;
+}
+
+/* Radio Button - Darkly Style */
+QRadioButton {
+    font-size: 14px;
+    color: var(--text-primary);
+    spacing: 10px;
+}
+
+QRadioButton::indicator {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 11px;
+    background-color: var(--surface);
+}
+
+QRadioButton::indicator:hover {
+    border-color: var(--primary);
+    background-color: var(--border-light);
+}
+
+QRadioButton::indicator:checked {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    border-width: 6px;
+}
+
+/* Table View - Darkly Style */
+QTableView {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    gridline-color: var(--border-light);
+    selection-background-color: var(--primary-light);
+    selection-color: var(--surface);
+    alternate-background-color: var(--background);
+}
+
+QHeaderView::section {
+    background-color: var(--primary);
+    color: var(--surface);
+    padding: 10px;
+    border: none;
+    font-weight: 500;
+    border-radius: 0px;
+}
+
+QHeaderView::section:first {
+    border-top-left-radius: 8px;
+}
+
+QHeaderView::section:last {
+    border-top-right-radius: 8px;
+}
+
+QTableView::item {
+    padding: 4px;
+    border: none;
+}
+
+QTableView::item:selected {
+    background-color: var(--primary-light);
+    color: var(--surface);
+}
+
+QTableView::item:hover {
+    background-color: var(--border-light);
+}
+
+/* Scroll Bar - Darkly Style */
+QScrollBar:vertical {
+    background-color: var(--background);
+    width: 14px;
+    border: none;
+    border-radius: 7px;
+    margin: 2px;
+}
+
+QScrollBar::handle:vertical {
+    background-color: var(--border);
+    min-height: 40px;
+    border-radius: 7px;
+    margin: 2px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background-color: var(--text-secondary);
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+QScrollBar:horizontal {
+    background-color: var(--background);
+    height: 14px;
+    border: none;
+    border-radius: 7px;
+    margin: 2px;
+}
+
+QScrollBar::handle:horizontal {
+    background-color: var(--border);
+    min-width: 40px;
+    border-radius: 7px;
+    margin: 2px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background-color: var(--text-secondary);
+}
+
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0px;
+}
+
+/* Group Box - Darkly Style */
+QGroupBox {
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    margin-top: 16px;
+    padding-top: 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    background-color: var(--surface);
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    padding: 0 10px;
+    background-color: var(--background);
+    color: var(--text-primary);
+}
+
+/* Tab Widget - Darkly Style */
+QTabWidget::pane {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    top: -1px;
+}
+
+QTabBar::tab {
+    background-color: var(--background);
+    color: var(--text-secondary);
+    border: none;
+    padding: 10px 20px;
+    margin-right: 2px;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    min-width: 100px;
+}
+
+QTabBar::tab:hover {
+    background-color: var(--border-light);
+    color: var(--text-primary);
+}
+
+QTabBar::tab:selected {
+    background-color: var(--primary);
+    color: var(--surface);
+    font-weight: 500;
+}
+
+QTabBar::tab:!selected {
+    margin-top: 2px;
+}
+
+/* Progress Bar - Darkly Style */
+QProgressBar {
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    background-color: var(--background);
+    color: var(--text-primary);
+    height: 28px;
+    font-weight: 500;
+}
+
+QProgressBar::chunk {
+    background-color: var(--primary);
+    border-radius: 6px;
+    margin: 2px;
+}
+
+/* Status Indicator - Darkly Style */
+QLabel[class="status_online"] {
+    background-color: var(--success);
+    border-radius: 12px;
+    min-width: 24px;
+    max-width: 24px;
+    min-height: 24px;
+    max-height: 24px;
+    border: 2px solid var(--success);
+}
+
+QLabel[class="status_offline"] {
+    background-color: var(--error);
+    border-radius: 12px;
+    min-width: 24px;
+    max-width: 24px;
+    min-height: 24px;
+    max-height: 24px;
+    border: 2px solid var(--error);
+}
+
+QLabel[class="status_unknown"] {
+    background-color: var(--warning);
+    border-radius: 12px;
+    min-width: 24px;
+    max-width: 24px;
+    min-height: 24px;
+    max-height: 24px;
+    border: 2px solid var(--warning);
+}
+
+/* Top Section - Darkly Style */
+QWidget#topSection {
+    background-color: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+QWidget#brandingArea {
+    background-color: var(--primary);
+    border-radius: 8px;
+    min-width: 120px;
+    max-width: 120px;
+}
+
+QLabel[class="brandingText"] {
+    color: var(--surface);
+    font-weight: 600;
+}
+
+/* Sidebar - Darkly Style */
+QWidget#sidebar {
+    background-color: transparent;
+    border: none;
+    min-width: 200px;
+}
+
+QWidget#sidebarContainer {
+    background-color: #f8f8f8;
+    border: 1px solid #ececec;
+    border-radius: 15px;
+    min-width: 170px;
+    min-height: 100px;
+    /* Shadow effect is applied via QGraphicsDropShadowEffect in Python code */
+    /* Ensure items inside don't have their own shadows */
+}
+
+QWidget#sidebarContainer > * {
+    /* Remove any shadows from child items */
+}
+
+/* Nav items styled directly in Python for consistent cross-platform behavior */
+
+/* Card Widget - Darkly Style */
+QWidget#statusCard, QWidget#autoSyncCard {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 15px;
+}
+
+QLabel#cardTitle {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+}
+
+QPushButton#cardButton {
+    background-color: var(--primary);
+    color: var(--surface);
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 13px;
+    min-height: 32px;
+}
+
+QPushButton#cardButton:hover {
+    background-color: var(--primary-light);
+}
+
+QLabel#statusIndicator[status="online"] {
+    color: var(--success);
+    font-weight: 600;
+}
+
+QLabel#statusIndicator[status="offline"] {
+    color: var(--error);
+    font-weight: 600;
+}
+
+QLabel#statusIndicator[status="unknown"] {
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+QWidget[class="card"] {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+}
+
+/* Menu - Darkly Style */
+QMenu {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px;
+}
+
+QMenu::item {
+    padding: 8px 24px;
+    border-radius: 6px;
+    min-width: 150px;
+}
+
+QMenu::item:selected {
+    background-color: var(--primary-light);
+    color: var(--surface);
+}
+
+QMenu::item:disabled {
+    color: var(--text-light);
+}
+
+QMenu::separator {
+    height: 1px;
+    background-color: var(--border);
+    margin: 4px 8px;
+}
+
+/* Tool Tip - Darkly Style */
+QToolTip {
+    background-color: var(--text-primary);
+    color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+}
+
+/* Message Box - Darkly Style */
+QMessageBox {
+    background-color: var(--surface);
+}
+
+QMessageBox QPushButton {
+    min-width: 90px;
+    padding: 8px 20px;
+}
+
+/* Animations - Darkly Style */
+QPushButton {
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+QPushButton:hover {
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+QTabBar::tab {
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+QScrollBar::handle {
+    transition: background-color 0.2s ease;
+}
+
+/* Status indicator pulse */
+QLabel[class="status_online"] {
+    animation: pulse-green 2s infinite;
+}
+
+@keyframes pulse-green {
+    0% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
+    }
+    50% {
+        opacity: 0.8;
+        box-shadow: 0 0 0 4px rgba(76, 175, 80, 0);
+    }
+    100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+    }
+}
+
+QLabel[class="status_offline"] {
+    animation: pulse-red 2s infinite;
+}
+
+@keyframes pulse-red {
+    0% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.7);
+    }
+    50% {
+        opacity: 0.8;
+        box-shadow: 0 0 0 4px rgba(244, 67, 54, 0);
+    }
+    100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(244, 67, 54, 0);
+    }
+}

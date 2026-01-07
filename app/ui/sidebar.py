@@ -47,14 +47,9 @@ class Sidebar(QWidget):
         self.container.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         
         # Apply styling directly (not relying on QSS which may be skipped on KDE/Windows)
+        # Theme will be applied via _update_brand_card_style and main window
         self.container.setAutoFillBackground(True)
-        self.container.setStyleSheet("""
-            QWidget#sidebarContainer {
-                background-color: white;
-                border: 1px solid #e0e0e0;
-                border-radius: 8px;
-            }
-        """)
+        # Initial style will be updated by theme system
         
         layout = QVBoxLayout(self.container)
         layout.setContentsMargins(8, 8, 8, 15)  # Top padding same as side padding (8px)
@@ -83,12 +78,12 @@ class Sidebar(QWidget):
         # App name below logo
         self.app_name_label = QLabel("SyncNext")
         self.app_name_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.app_name_label.setObjectName("appNameLabel")
         self.app_name_label.setStyleSheet("""
-            QLabel {
+            QLabel#appNameLabel {
                 background-color: transparent;
                 font-size: 20px;
                 font-weight: bold;
-                color: #333333;
             }
         """)
         brand_card_layout.addWidget(self.app_name_label)
@@ -134,6 +129,69 @@ class Sidebar(QWidget):
         
         # Add container to main layout - make it expand to fill space
         main_layout.addWidget(self.container, 1)  # Stretch factor 1 to fill available space
+    
+    def _update_brand_card_style(self):
+        """Update brand card style based on current theme."""
+        from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
+        from ..core.database import Database
+        import os
+        
+        # Try to get theme from database if available
+        is_dark_theme = False
+        try:
+            db_path = os.path.join(os.path.expanduser("~"), ".syncnext", "syncnext.db")
+            if os.path.exists(db_path):
+                db = Database(db_path)
+                theme_mode = db.get_config('theme_mode', 'auto')
+                if theme_mode == 'auto':
+                    system_theme = detect_system_theme()
+                    is_dark_theme = (system_theme == 'dark')
+                    colors = COLORS_DARK if is_dark_theme else COLORS_LIGHT
+                elif theme_mode == 'dark':
+                    is_dark_theme = True
+                    colors = COLORS_DARK
+                else:
+                    colors = COLORS_LIGHT
+            else:
+                # Default to system theme
+                system_theme = detect_system_theme()
+                is_dark_theme = (system_theme == 'dark')
+                colors = COLORS_DARK if is_dark_theme else COLORS_LIGHT
+        except Exception:
+            # Fallback to system theme
+            system_theme = detect_system_theme()
+            is_dark_theme = (system_theme == 'dark')
+            colors = COLORS_DARK if is_dark_theme else COLORS_LIGHT
+        
+        # Use white for app name in dark mode for better visibility, text_primary in light mode
+        app_name_color = '#99bece' if is_dark_theme else colors['text_primary']
+        
+        self.brand_card.setStyleSheet(f"""
+            QWidget#brandCard {{
+                background-color: {colors.get('brand_card_bg', colors['surface_light'])};
+                border-radius: 8px;
+            }}
+            QWidget#brandCard QLabel {{
+                background-color: transparent;
+                color: {colors['text_primary']};
+            }}
+            QWidget#brandCard QLabel#appNameLabel {{
+                background-color: transparent;
+                color: {app_name_color};
+                font-size: 20px;
+                font-weight: bold;
+            }}
+        """)
+        
+        # Update sidebar container if it exists
+        if hasattr(self, 'container'):
+            self.container.setStyleSheet(f"""
+                QWidget#sidebarContainer {{
+                    background-color: {colors['surface_light']};
+                    border: 1px solid {colors['border']};
+                    border-radius: 12px;
+                }}
+            """)
     
     def _create_brand_logo(self) -> QLabel:
         """Create brand logo label."""
@@ -261,13 +319,15 @@ class Sidebar(QWidget):
         text_label = QLabel(label)
         text_label.setObjectName(f"navText_{item_id}")
         text_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        # Initial color will be updated by set_active_item, but set a reasonable default
+        # This will be overridden when theme is applied
         text_label.setStyleSheet("""
             QLabel {
                 font-size: 13px;
                 background-color: transparent;
                 border: none;
                 padding: 0px;
-                color: #333333;
+                color: #666666;
             }
         """)
         btn_layout.addWidget(text_label)
@@ -276,7 +336,7 @@ class Sidebar(QWidget):
         stretch_item = btn_layout.addStretch()
         btn._stretch_item = stretch_item
         
-        # Apply button styling
+        # Apply button styling - will be updated dynamically based on theme
         btn.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
@@ -286,9 +346,6 @@ class Sidebar(QWidget):
             }
             QPushButton:hover {
                 background-color: rgba(0, 0, 0, 0.05);
-            }
-            QPushButton:checked {
-                background-color: #186f74;
             }
         """)
         
@@ -305,34 +362,171 @@ class Sidebar(QWidget):
         """Create settings icon button for bottom of sidebar."""
         btn = QPushButton()
         btn.setObjectName("settingsIconButton")
+        btn.setCheckable(True)
         btn.setFixedHeight(40)
         btn.setToolTip("Settings")
         btn.setStyleSheet("""
             QPushButton#settingsIconButton {
                 background-color: transparent;
                 border: none;
-                border-radius: 4px;
+                border-radius: 6px;
             }
             QPushButton#settingsIconButton:hover {
-                background-color: rgba(0, 0, 0, 0.1);
+                background-color: rgba(0, 0, 0, 0.05);
+            }
+            QPushButton#settingsIconButton:checked {
+                background-color: #186f74;
             }
         """)
         
         # Load Material Icons font for settings icon
         if self.material_font:
             icon_label = QLabel('\ue8b8')  # settings icon
+            icon_label.setObjectName("settingsIconLabel")
             icon_label.setFont(self.material_font)
             icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            icon_label.setStyleSheet("background-color: transparent; font-size: 24px;")
+            icon_label.setStyleSheet("background-color: transparent; font-size: 24px; color: #666666;")
             btn_layout = QHBoxLayout(btn)
             btn_layout.setContentsMargins(12, 8, 12, 8)
             btn_layout.addWidget(icon_label)
+            btn._icon_label = icon_label  # Store reference for styling
         else:
             btn.setText("⚙️")
             btn.setStyleSheet(btn.styleSheet() + " font-size: 24px;")
         
-        btn.clicked.connect(lambda: self.item_clicked.emit('settings'))
+        btn.clicked.connect(lambda: self._on_settings_clicked())
         return btn
+    
+    def _on_settings_clicked(self):
+        """Handle settings button click."""
+        # Get current theme
+        from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
+        from ..core.database import Database
+        import os
+        
+        is_dark_theme = False
+        try:
+            db_path = os.path.join(os.path.expanduser("~"), ".syncnext", "syncnext.db")
+            if os.path.exists(db_path):
+                db = Database(db_path)
+                theme_mode = db.get_config('theme_mode', 'auto')
+                if theme_mode == 'auto':
+                    system_theme = detect_system_theme()
+                    is_dark_theme = (system_theme == 'dark')
+                elif theme_mode == 'dark':
+                    is_dark_theme = True
+        except Exception:
+            system_theme = detect_system_theme()
+            is_dark_theme = (system_theme == 'dark')
+        
+        # Selected colors: light mode uses teal, dark mode uses white
+        selected_text_color = '#186f74' if not is_dark_theme else 'white'
+        selected_bg_color = 'rgba(185, 255, 245, 128)' if not is_dark_theme else '#186f74'  # 50% alpha for light mode
+        
+        # Deselect all navigation items
+        self._deselect_all_nav_items()
+        # Check the settings button
+        self.settings_btn.setChecked(True)
+        # Update settings button background and icon color
+        self.settings_btn.setStyleSheet(f"""
+            QPushButton#settingsIconButton {{
+                background-color: transparent;
+                border: none;
+                border-radius: 6px;
+            }}
+            QPushButton#settingsIconButton:hover {{
+                background-color: rgba(0, 0, 0, 0.05);
+            }}
+            QPushButton#settingsIconButton:checked {{
+                background-color: {selected_bg_color};
+            }}
+        """)
+        if hasattr(self.settings_btn, '_icon_label'):
+            self.settings_btn._icon_label.setStyleSheet(f"background-color: transparent; font-size: 24px; color: {selected_text_color};")
+        # Emit signal
+        self.item_clicked.emit('settings')
+    
+    def _deselect_all_nav_items(self):
+        """Deselect all navigation items and update their colors."""
+        # Get current theme colors
+        from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
+        from ..core.database import Database
+        import os
+        
+        # Determine theme
+        is_dark_theme = False
+        try:
+            db_path = os.path.join(os.path.expanduser("~"), ".syncnext", "syncnext.db")
+            if os.path.exists(db_path):
+                db = Database(db_path)
+                theme_mode = db.get_config('theme_mode', 'auto')
+                if theme_mode == 'auto':
+                    system_theme = detect_system_theme()
+                    is_dark_theme = (system_theme == 'dark')
+                elif theme_mode == 'dark':
+                    is_dark_theme = True
+        except Exception:
+            system_theme = detect_system_theme()
+            is_dark_theme = (system_theme == 'dark')
+        
+        # Unselected color should match icon color
+        unselected_color = '#bdc3c7' if is_dark_theme else '#666666'
+        
+        # Uncheck all navigation items
+        for nav_id, nav_item in self.nav_items.items():
+            nav_item.setChecked(False)
+            
+            # Reset button background
+            nav_item.setStyleSheet("""
+                QPushButton {
+                    background-color: transparent;
+                    border: none;
+                    border-radius: 6px;
+                    text-align: left;
+                }
+                QPushButton:hover {
+                    background-color: rgba(0, 0, 0, 0.05);
+                }
+            """)
+            
+            # Update text color
+            if hasattr(nav_item, '_text_label'):
+                nav_item._text_label.setStyleSheet(f"""
+                    QLabel {{
+                        font-size: 13px;
+                        background-color: transparent;
+                        border: none;
+                        padding: 0px;
+                        color: {unselected_color};
+                    }}
+                """)
+            
+            # Update icon color
+            if hasattr(nav_item, '_icon_label') and self.material_font:
+                nav_item._icon_label.setStyleSheet(f"""
+                    QLabel {{
+                        background-color: transparent;
+                        border: none;
+                        padding: 0px;
+                        color: {unselected_color};
+                    }}
+                """)
+        
+        # Also deselect settings button
+        if hasattr(self, 'settings_btn'):
+            self.settings_btn.setChecked(False)
+            self.settings_btn.setStyleSheet("""
+                QPushButton#settingsIconButton {
+                    background-color: transparent;
+                    border: none;
+                    border-radius: 6px;
+                }
+                QPushButton#settingsIconButton:hover {
+                    background-color: rgba(0, 0, 0, 0.05);
+                }
+            """)
+            if hasattr(self.settings_btn, '_icon_label'):
+                self.settings_btn._icon_label.setStyleSheet(f"background-color: transparent; font-size: 24px; color: {unselected_color};")
     
     def _create_about_icon_button(self) -> QPushButton:
         """Create about icon button for bottom of sidebar."""
@@ -369,53 +563,121 @@ class Sidebar(QWidget):
     
     def _on_item_clicked(self, item_id: str):
         """Handle navigation item click."""
+        # Deselect settings button first
+        if hasattr(self, 'settings_btn'):
+            self.settings_btn.setChecked(False)
+            # Get theme for unselected color
+            from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
+            from ..core.database import Database
+            import os
+            is_dark_theme = False
+            try:
+                db_path = os.path.join(os.path.expanduser("~"), ".syncnext", "syncnext.db")
+                if os.path.exists(db_path):
+                    db = Database(db_path)
+                    theme_mode = db.get_config('theme_mode', 'auto')
+                    if theme_mode == 'auto':
+                        system_theme = detect_system_theme()
+                        is_dark_theme = (system_theme == 'dark')
+                    elif theme_mode == 'dark':
+                        is_dark_theme = True
+            except Exception:
+                system_theme = detect_system_theme()
+                is_dark_theme = (system_theme == 'dark')
+            unselected_color = '#bdc3c7' if is_dark_theme else '#666666'
+            if hasattr(self.settings_btn, '_icon_label'):
+                self.settings_btn._icon_label.setStyleSheet(f"background-color: transparent; font-size: 24px; color: {unselected_color};")
+        
+        # Get current theme colors
+        from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
+        from ..core.database import Database
+        import os
+        
+        # Determine theme
+        is_dark_theme = False
+        try:
+            db_path = os.path.join(os.path.expanduser("~"), ".syncnext", "syncnext.db")
+            if os.path.exists(db_path):
+                db = Database(db_path)
+                theme_mode = db.get_config('theme_mode', 'auto')
+                if theme_mode == 'auto':
+                    system_theme = detect_system_theme()
+                    is_dark_theme = (system_theme == 'dark')
+                elif theme_mode == 'dark':
+                    is_dark_theme = True
+        except Exception:
+            system_theme = detect_system_theme()
+            is_dark_theme = (system_theme == 'dark')
+        
+        # Unselected color should match icon color - use lighter gray for dark mode, darker for light mode
+        unselected_color = '#bdc3c7' if is_dark_theme else '#666666'  # Match icon color
+        # Selected colors: light mode uses teal, dark mode uses white
+        selected_text_color = '#186f74' if not is_dark_theme else 'white'
+        selected_bg_color = 'rgba(185, 255, 245, 128)' if not is_dark_theme else '#186f74'  # 50% alpha for light mode
+        
         # Uncheck all items and update text/icon colors
         for nav_id, nav_item in self.nav_items.items():
             is_checked = nav_id == item_id
             nav_item.setChecked(is_checked)
             
+            # Update button background color
+            nav_item.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: transparent;
+                    border: none;
+                    border-radius: 6px;
+                    text-align: left;
+                }}
+                QPushButton:hover {{
+                    background-color: rgba(0, 0, 0, 0.05);
+                }}
+                QPushButton:checked {{
+                    background-color: {selected_bg_color};
+                }}
+            """)
+            
             # Update text color based on checked state
             if hasattr(nav_item, '_text_label'):
                 if is_checked:
-                    nav_item._text_label.setStyleSheet("""
-                        QLabel {
+                    nav_item._text_label.setStyleSheet(f"""
+                        QLabel {{
                             font-size: 13px;
                             background-color: transparent;
                             border: none;
                             padding: 0px;
-                            color: white;
-                        }
+                            color: {selected_text_color};
+                        }}
                     """)
                 else:
-                    nav_item._text_label.setStyleSheet("""
-                        QLabel {
+                    nav_item._text_label.setStyleSheet(f"""
+                        QLabel {{
                             font-size: 13px;
                             background-color: transparent;
                             border: none;
                             padding: 0px;
-                            color: #333333;
-                        }
+                            color: {unselected_color};
+                        }}
                     """)
             
             # Update icon color based on checked state (for Material Icons)
             if hasattr(nav_item, '_icon_label') and self.material_font:
                 if is_checked:
-                    nav_item._icon_label.setStyleSheet("""
-                        QLabel {
+                    nav_item._icon_label.setStyleSheet(f"""
+                        QLabel {{
                             background-color: transparent;
                             border: none;
                             padding: 0px;
-                            color: white;
-                        }
+                            color: {selected_text_color};
+                        }}
                     """)
                 else:
-                    nav_item._icon_label.setStyleSheet("""
-                        QLabel {
+                    nav_item._icon_label.setStyleSheet(f"""
+                        QLabel {{
                             background-color: transparent;
                             border: none;
                             padding: 0px;
-                            color: #666666;
-                        }
+                            color: {unselected_color};
+                        }}
                     """)
         
         # Emit signal
@@ -424,50 +686,118 @@ class Sidebar(QWidget):
     
     def set_active_item(self, item_id: str):
         """Set active navigation item."""
+        # Deselect settings button if a nav item is being set as active
+        if hasattr(self, 'settings_btn'):
+            self.settings_btn.setChecked(False)
+            # Get theme for unselected color
+            from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
+            from ..core.database import Database
+            import os
+            is_dark_theme = False
+            try:
+                db_path = os.path.join(os.path.expanduser("~"), ".syncnext", "syncnext.db")
+                if os.path.exists(db_path):
+                    db = Database(db_path)
+                    theme_mode = db.get_config('theme_mode', 'auto')
+                    if theme_mode == 'auto':
+                        system_theme = detect_system_theme()
+                        is_dark_theme = (system_theme == 'dark')
+                    elif theme_mode == 'dark':
+                        is_dark_theme = True
+            except Exception:
+                system_theme = detect_system_theme()
+                is_dark_theme = (system_theme == 'dark')
+            unselected_color = '#bdc3c7' if is_dark_theme else '#666666'
+            if hasattr(self.settings_btn, '_icon_label'):
+                self.settings_btn._icon_label.setStyleSheet(f"background-color: transparent; font-size: 24px; color: {unselected_color};")
+        
+        # Get current theme colors
+        from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
+        from ..core.database import Database
+        import os
+        
+        # Determine theme
+        is_dark_theme = False
+        try:
+            db_path = os.path.join(os.path.expanduser("~"), ".syncnext", "syncnext.db")
+            if os.path.exists(db_path):
+                db = Database(db_path)
+                theme_mode = db.get_config('theme_mode', 'auto')
+                if theme_mode == 'auto':
+                    system_theme = detect_system_theme()
+                    is_dark_theme = (system_theme == 'dark')
+                elif theme_mode == 'dark':
+                    is_dark_theme = True
+        except Exception:
+            system_theme = detect_system_theme()
+            is_dark_theme = (system_theme == 'dark')
+        
+        # Unselected color should match icon color - use lighter gray for dark mode, darker for light mode
+        unselected_color = '#bdc3c7' if is_dark_theme else '#666666'  # Match icon color
+        # Selected colors: light mode uses teal, dark mode uses white
+        selected_text_color = '#186f74' if not is_dark_theme else 'white'
+        selected_bg_color = 'rgba(185, 255, 245, 128)' if not is_dark_theme else '#186f74'  # 50% alpha for light mode
+        
         for nav_id, nav_item in self.nav_items.items():
             is_checked = nav_id == item_id
             nav_item.setChecked(is_checked)
             
+            # Update button background color
+            nav_item.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: transparent;
+                    border: none;
+                    border-radius: 6px;
+                    text-align: left;
+                }}
+                QPushButton:hover {{
+                    background-color: rgba(0, 0, 0, 0.05);
+                }}
+                QPushButton:checked {{
+                    background-color: {selected_bg_color};
+                }}
+            """)
+            
             # Update text color based on checked state
             if hasattr(nav_item, '_text_label'):
                 if is_checked:
-                    nav_item._text_label.setStyleSheet("""
-                        QLabel {
+                    nav_item._text_label.setStyleSheet(f"""
+                        QLabel {{
                             font-size: 13px;
                             background-color: transparent;
                             border: none;
                             padding: 0px;
-                            color: white;
-                        }
+                            color: {selected_text_color};
+                        }}
                     """)
                 else:
-                    nav_item._text_label.setStyleSheet("""
-                        QLabel {
+                    nav_item._text_label.setStyleSheet(f"""
+                        QLabel {{
                             font-size: 13px;
                             background-color: transparent;
                             border: none;
                             padding: 0px;
-                            color: #333333;
-                        }
+                            color: {unselected_color};
+                        }}
                     """)
             
             # Update icon color based on checked state (for Material Icons)
             if hasattr(nav_item, '_icon_label') and self.material_font:
                 if is_checked:
-                    nav_item._icon_label.setStyleSheet("""
-                        QLabel {
+                    nav_item._icon_label.setStyleSheet(f"""
+                        QLabel {{
                             background-color: transparent;
                             border: none;
                             padding: 0px;
-                            color: white;
-                        }
+                            color: {selected_text_color};
+                        }}
                     """)
                 else:
-                    nav_item._icon_label.setStyleSheet("""
-                        QLabel {
+                    nav_item._icon_label.setStyleSheet(f"""
+                        QLabel {{
                             background-color: transparent;
                             border: none;
                             padding: 0px;
-                            color: #666666;
-                        }
+                            color: {unselected_color};
+                        }}
                     """)

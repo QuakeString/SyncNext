@@ -92,7 +92,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("SyncNext - Biometric Attendance Sync")
         self.setMinimumSize(400, 500)
         # Window is resizable by default (setMinimumSize only sets minimum, not fixed size)
-        apply_stylesheet(self)
+        # Don't apply stylesheet here - it will be applied after theme is determined
         self._setup_ui()
         self._setup_timers()
         
@@ -145,12 +145,8 @@ class MainWindow(QMainWindow):
         # Content area
         content_widget = QWidget()
         content_widget.setObjectName("contentArea")
-        content_widget.setStyleSheet("""
-            QWidget#contentArea {
-                background-color: white;
-                border-radius: 8px;
-            }
-        """)
+        content_widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        # Theme will be applied via _update_content_theme
         content_layout = QVBoxLayout(content_widget)
         content_layout.setContentsMargins(5, 5, 5, 5)
         content_layout.setSpacing(20)
@@ -161,6 +157,12 @@ class MainWindow(QMainWindow):
         
         # Create content pages
         self._create_content_pages()
+        
+        # Store content widget reference for theme updates
+        self.content_area_widget = content_widget
+        
+        # Apply theme to content area
+        self._update_content_theme()
         
         right_layout.addWidget(content_widget, 1)  # Stretch to fill remaining space
         
@@ -177,55 +179,74 @@ class MainWindow(QMainWindow):
         layout.setSpacing(10)
         layout.setContentsMargins(0, 0, 0, 0)
         
-        # Status Card (Card 1 - light green)
+        # Get current theme colors
+        from .styles import COLORS_LIGHT, COLORS_DARK
+        theme_mode = self.db.get_config('theme_mode', 'auto')
+        if theme_mode == 'auto':
+            from .styles import detect_system_theme
+            system_theme = detect_system_theme()
+            colors = COLORS_DARK if system_theme == 'dark' else COLORS_LIGHT
+        elif theme_mode == 'dark':
+            colors = COLORS_DARK
+        else:
+            colors = COLORS_LIGHT
+        
+        # Status Card
         self.status_card = StatusCard(self.health_monitor, self.db)
         self.status_card.setAutoFillBackground(True)
-        self.status_card.setStyleSheet("""
-            QWidget#statusCard {
-                background-color: #d4edda;
-                border: 1px solid #c3e6cb;
-                border-radius: 8px;
-            }
-            QWidget#statusCard QLabel {
+        self.status_card.setStyleSheet(f"""
+            QWidget#statusCard {{
+                background-color: {colors['card_status_bg']};
+                border: 1px solid {colors['card_status_border']};
+                border-radius: 12px;
+            }}
+            QWidget#statusCard QLabel {{
                 background-color: transparent;
-            }
-            QWidget#statusCard QPushButton {
-                background-color: #c3e6cb;
-                border: 1px solid #b1dfbb;
+                color: {colors['text_primary']};
+            }}
+            QWidget#statusCard QPushButton {{
+                background-color: {colors['card_status_button']};
+                border: 1px solid {colors['card_status_border']};
                 border-radius: 4px;
                 padding: 8px;
-            }
-            QWidget#statusCard QPushButton:hover {
-                background-color: #b1dfbb;
-            }
+                color: {colors['text_primary']};
+            }}
+            QWidget#statusCard QPushButton:hover {{
+                background-color: {colors['card_status_button_hover']};
+            }}
         """)
         layout.addWidget(self.status_card, 1)
         
-        # Auto Sync Card (Card 2 - light purple)
+        # Auto Sync Card
         self.auto_sync_card = AutoSyncCard()
         self.auto_sync_card.setAutoFillBackground(True)
-        self.auto_sync_card.setStyleSheet("""
-            QWidget#autoSyncCard {
-                background-color: #e2d5f1;
-                border: 1px solid #d4c4e8;
-                border-radius: 8px;
-            }
-            QWidget#autoSyncCard QLabel {
+        self.auto_sync_card.setStyleSheet(f"""
+            QWidget#autoSyncCard {{
+                background-color: {colors['card_sync_bg']};
+                border: 1px solid {colors['card_sync_border']};
+                border-radius: 12px;
+            }}
+            QWidget#autoSyncCard QLabel {{
                 background-color: transparent;
-            }
-            QWidget#autoSyncCard QPushButton {
-                background-color: #d4c4e8;
-                border: 1px solid #c4b4d8;
+                color: {colors['text_primary']};
+            }}
+            QWidget#autoSyncCard QPushButton {{
+                background-color: {colors['card_sync_button']};
+                border: 1px solid {colors['card_sync_border']};
                 border-radius: 4px;
                 padding: 8px;
-            }
-            QWidget#autoSyncCard QPushButton:hover {
-                background-color: #c4b4d8;
-            }
+                color: {colors['text_primary']};
+            }}
+            QWidget#autoSyncCard QPushButton:hover {{
+                background-color: {colors['card_sync_button_hover']};
+            }}
         """)
         self.auto_sync_card.auto_sync_toggled.connect(self._on_auto_sync_toggled)
         self.auto_sync_card.sync_now_btn.clicked.connect(self.sync_now_requested.emit)
         layout.addWidget(self.auto_sync_card, 1)
+        
+        # Store colors reference for theme updates
+        self._current_colors = colors
         
         return widget
     
@@ -309,8 +330,12 @@ class MainWindow(QMainWindow):
     def _create_overview_page(self) -> QWidget:
         """Create overview page."""
         widget = QWidget()
+        # Make widget theme-aware
+        widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._apply_content_theme(widget)
         layout = QVBoxLayout(widget)
         layout.setSpacing(20)
+        layout.setContentsMargins(20, 20, 20, 20)
         
         title = QLabel("Overview")
         title.setProperty("class", "heading")
@@ -324,11 +349,39 @@ class MainWindow(QMainWindow):
         
         return widget
     
+    def _apply_content_theme(self, widget: QWidget):
+        """Apply theme-aware styling to content widgets."""
+        from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
+        
+        theme_mode = self.db.get_config('theme_mode', 'auto')
+        if theme_mode == 'auto':
+            system_theme = detect_system_theme()
+            colors = COLORS_DARK if system_theme == 'dark' else COLORS_LIGHT
+        elif theme_mode == 'dark':
+            colors = COLORS_DARK
+        else:
+            colors = COLORS_LIGHT
+        
+        widget.setStyleSheet(f"""
+            QWidget {{
+                background-color: {colors['background']};
+                color: {colors['text_primary']};
+            }}
+            QLabel[class="heading"] {{
+                color: {colors['text_primary']};
+                font-size: 18px;
+                font-weight: 600;
+            }}
+        """)
+    
     def _create_employees_page(self) -> QWidget:
         """Create employees page."""
         widget = QWidget()
+        widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._apply_content_theme(widget)
         layout = QVBoxLayout(widget)
         layout.setSpacing(15)
+        layout.setContentsMargins(20, 20, 20, 20)
         
         # Header
         header_layout = QHBoxLayout()
@@ -364,8 +417,11 @@ class MainWindow(QMainWindow):
     def _create_attendance_page(self) -> QWidget:
         """Create attendance status page."""
         widget = QWidget()
+        widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._apply_content_theme(widget)
         layout = QVBoxLayout(widget)
         layout.setSpacing(15)
+        layout.setContentsMargins(20, 20, 20, 20)
         
         title = QLabel("Attendance Status (Last 7 Days)")
         title.setProperty("class", "heading")
@@ -393,8 +449,11 @@ class MainWindow(QMainWindow):
     def _create_sync_status_page(self) -> QWidget:
         """Create sync status page."""
         widget = QWidget()
+        widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._apply_content_theme(widget)
         layout = QVBoxLayout(widget)
         layout.setSpacing(15)
+        layout.setContentsMargins(20, 20, 20, 20)
         
         title = QLabel("Sync Status")
         title.setProperty("class", "heading")
@@ -788,6 +847,134 @@ class MainWindow(QMainWindow):
         """Handle settings saved."""
         # Refresh data after settings are saved
         self._refresh_data()
+        # Update card colors and content theme if theme changed
+        self._update_cards_colors()
+        self._update_content_theme()
+    
+    def _update_cards_colors(self):
+        """Update card colors based on current theme."""
+        from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
+        
+        theme_mode = self.db.get_config('theme_mode', 'auto')
+        if theme_mode == 'auto':
+            system_theme = detect_system_theme()
+            colors = COLORS_DARK if system_theme == 'dark' else COLORS_LIGHT
+        elif theme_mode == 'dark':
+            colors = COLORS_DARK
+        else:
+            colors = COLORS_LIGHT
+        
+        # Update status card
+        if hasattr(self, 'status_card'):
+            self.status_card.setStyleSheet(f"""
+                QWidget#statusCard {{
+                    background-color: {colors['card_status_bg']};
+                    border: 1px solid {colors['card_status_border']};
+                    border-radius: 12px;
+                }}
+                QWidget#statusCard QLabel {{
+                    background-color: transparent;
+                    color: {colors['text_primary']};
+                }}
+                QWidget#statusCard QPushButton {{
+                    background-color: {colors['card_status_button']};
+                    border: 1px solid {colors['card_status_border']};
+                    border-radius: 4px;
+                    padding: 8px;
+                    color: {colors['text_primary']};
+                }}
+                QWidget#statusCard QPushButton:hover {{
+                    background-color: {colors['card_status_button_hover']};
+                }}
+            """)
+        
+        # Update auto sync card
+        if hasattr(self, 'auto_sync_card'):
+            self.auto_sync_card.setStyleSheet(f"""
+                QWidget#autoSyncCard {{
+                    background-color: {colors['card_sync_bg']};
+                    border: 1px solid {colors['card_sync_border']};
+                    border-radius: 12px;
+                }}
+                QWidget#autoSyncCard QLabel {{
+                    background-color: transparent;
+                    color: {colors['text_primary']};
+                }}
+                QWidget#autoSyncCard QPushButton {{
+                    background-color: {colors['card_sync_button']};
+                    border: 1px solid {colors['card_sync_border']};
+                    border-radius: 4px;
+                    padding: 8px;
+                    color: {colors['text_primary']};
+                }}
+                QWidget#autoSyncCard QPushButton:hover {{
+                    background-color: {colors['card_sync_button_hover']};
+                }}
+            """)
+        
+        # Update sidebar brand card
+        if hasattr(self, 'sidebar') and hasattr(self.sidebar, '_update_brand_card_style'):
+            self.sidebar._update_brand_card_style()
+        
+        # Update content area theme
+        self._update_content_theme()
+    
+    def _update_content_theme(self):
+        """Update content area and all pages with theme colors."""
+        from .styles import COLORS_LIGHT, COLORS_DARK, detect_system_theme
+        
+        theme_mode = self.db.get_config('theme_mode', 'auto')
+        if theme_mode == 'auto':
+            system_theme = detect_system_theme()
+            colors = COLORS_DARK if system_theme == 'dark' else COLORS_LIGHT
+        elif theme_mode == 'dark':
+            colors = COLORS_DARK
+        else:
+            colors = COLORS_LIGHT
+        
+        # Update content area background
+        if hasattr(self, 'content_area_widget'):
+            self.content_area_widget.setStyleSheet(f"""
+                QWidget#contentArea {{
+                    background-color: {colors['background']};
+                    border-radius: 12px;
+                }}
+            """)
+        
+        # Update content stack and all pages
+        if hasattr(self, 'content_stack'):
+            self.content_stack.setStyleSheet(f"""
+                QStackedWidget {{
+                    background-color: {colors['background']};
+                }}
+            """)
+            
+            # Apply to all pages in the stack
+            for i in range(self.content_stack.count()):
+                page = self.content_stack.widget(i)
+                if page:
+                    page.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+                    page.setStyleSheet(f"""
+                        QWidget {{
+                            background-color: {colors['background']};
+                            color: {colors['text_primary']};
+                        }}
+                        QLabel[class="heading"] {{
+                            color: {colors['text_primary']};
+                            font-size: 18px;
+                            font-weight: 600;
+                        }}
+                    """)
+        
+        # Update sidebar container
+        if hasattr(self, 'sidebar') and hasattr(self.sidebar, 'container'):
+            self.sidebar.container.setStyleSheet(f"""
+                QWidget#sidebarContainer {{
+                    background-color: {colors['surface_light']};
+                    border: 1px solid {colors['border']};
+                    border-radius: 12px;
+                }}
+            """)
     
     def _setup_timers(self):
         """Setup refresh timers."""

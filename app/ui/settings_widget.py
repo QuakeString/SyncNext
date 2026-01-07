@@ -156,26 +156,33 @@ class SettingsWidget(QWidget):
         self.theme_mode_combo.currentIndexChanged.connect(self._on_theme_mode_changed)
         appearance_form.addRow("Theme Mode:", self.theme_mode_combo)
         
-        # Get available Qt styles
-        available_styles = QStyleFactory.keys()
-        
-        # Preferred theme for Light mode
+        # Preferred color theme for Light mode
         self.light_theme_combo = QComboBox()
-        self.light_theme_combo.addItem("Default (Fusion)", "Fusion")
-        for style in available_styles:
-            if style != "Fusion":
-                self.light_theme_combo.addItem(style, style)
-        self.light_theme_combo.setToolTip("Qt style to use in Light mode")
-        appearance_form.addRow("Light Mode Style:", self.light_theme_combo)
+        self.light_theme_combo.addItem("Light", "light")
+        self.light_theme_combo.addItem("Darkly (Coming soon...)", "darkly")
+        # Disable darkly option (index 1)
+        model = self.light_theme_combo.model()
+        item = model.item(1)
+        if item:
+            item.setEnabled(False)
+        self.light_theme_combo.setToolTip("Color theme to use in Light mode")
+        appearance_form.addRow("Light Mode Color Theme:", self.light_theme_combo)
         
-        # Preferred theme for Dark mode
+        # Preferred color theme for Dark mode
         self.dark_theme_combo = QComboBox()
-        self.dark_theme_combo.addItem("Default (Fusion Dark)", "Fusion")
-        for style in available_styles:
-            if style != "Fusion":
-                self.dark_theme_combo.addItem(style, style)
-        self.dark_theme_combo.setToolTip("Qt style to use in Dark mode")
-        appearance_form.addRow("Dark Mode Style:", self.dark_theme_combo)
+        self.dark_theme_combo.addItem("Dark", "dark")
+        self.dark_theme_combo.addItem("Darkly (Coming soon...)", "darkly")
+        # Disable darkly option (index 1)
+        model = self.dark_theme_combo.model()
+        item = model.item(1)
+        if item:
+            item.setEnabled(False)
+        self.dark_theme_combo.setToolTip("Color theme to use in Dark mode")
+        appearance_form.addRow("Dark Mode Color Theme:", self.dark_theme_combo)
+        
+        # Connect to handle disabled items
+        self.light_theme_combo.currentIndexChanged.connect(self._on_light_theme_changed)
+        self.dark_theme_combo.currentIndexChanged.connect(self._on_dark_theme_changed)
         
         # HiDPI / Zoom level
         zoom_layout = QHBoxLayout()
@@ -211,9 +218,23 @@ class SettingsWidget(QWidget):
     def _on_theme_mode_changed(self, index: int):
         """Handle theme mode change."""
         mode = self.theme_mode_combo.currentData()
-        # Enable/disable style combos based on mode
+        # Enable/disable theme combos based on mode
         self.light_theme_combo.setEnabled(mode in ['auto', 'light'])
         self.dark_theme_combo.setEnabled(mode in ['auto', 'dark'])
+    
+    def _on_light_theme_changed(self, index: int):
+        """Handle light theme change - prevent selecting disabled items."""
+        if index == 1:  # Darkly option (disabled)
+            self.light_theme_combo.setCurrentIndex(0)  # Revert to Light
+        else:
+            self._save_general_settings()
+    
+    def _on_dark_theme_changed(self, index: int):
+        """Handle dark theme change - prevent selecting disabled items."""
+        if index == 1:  # Darkly option (disabled)
+            self.dark_theme_combo.setCurrentIndex(0)  # Revert to Dark
+        else:
+            self._save_general_settings()
     
     def _on_zoom_changed(self, value: int):
         """Handle zoom slider change."""
@@ -548,15 +569,19 @@ class SettingsWidget(QWidget):
         if idx >= 0:
             self.theme_mode_combo.setCurrentIndex(idx)
         
-        light_theme = self.db.get_config('light_theme', 'Fusion')
+        light_theme = self.db.get_config('light_theme', 'light')
         idx = self.light_theme_combo.findData(light_theme)
-        if idx >= 0:
+        if idx >= 0 and idx != 1:  # Don't select disabled darkly option
             self.light_theme_combo.setCurrentIndex(idx)
+        else:
+            self.light_theme_combo.setCurrentIndex(0)  # Default to Light
         
-        dark_theme = self.db.get_config('dark_theme', 'Fusion')
+        dark_theme = self.db.get_config('dark_theme', 'dark')
         idx = self.dark_theme_combo.findData(dark_theme)
-        if idx >= 0:
+        if idx >= 0 and idx != 1:  # Don't select disabled darkly option
             self.dark_theme_combo.setCurrentIndex(idx)
+        else:
+            self.dark_theme_combo.setCurrentIndex(0)  # Default to Dark
         
         zoom_level = int(self.db.get_config('zoom_level', '100'))
         self.zoom_slider.setValue(zoom_level)
@@ -591,8 +616,8 @@ class SettingsWidget(QWidget):
         # General settings
         self.close_behavior_combo.currentIndexChanged.connect(self._save_general_settings)
         self.theme_mode_combo.currentIndexChanged.connect(self._save_general_settings)
-        self.light_theme_combo.currentIndexChanged.connect(self._save_general_settings)
-        self.dark_theme_combo.currentIndexChanged.connect(self._save_general_settings)
+        # Note: light/dark theme combos are connected via _on_light_theme_changed/_on_dark_theme_changed
+        # which will call _save_general_settings after preventing disabled selection
         self.zoom_slider.valueChanged.connect(self._save_general_settings)
         self.autostart_check.toggled.connect(self._save_general_settings)
         
@@ -620,11 +645,24 @@ class SettingsWidget(QWidget):
         new_zoom = self.zoom_slider.value()
         zoom_changed = old_zoom != new_zoom
         
+        # Track if theme changed (can be applied immediately)
+        old_theme_mode = self.db.get_config('theme_mode', 'auto')
+        old_light_theme = self.db.get_config('light_theme', 'light')
+        old_dark_theme = self.db.get_config('dark_theme', 'dark')
+        
+        new_theme_mode = self.theme_mode_combo.currentData()
+        new_light_theme = self.light_theme_combo.currentData()
+        new_dark_theme = self.dark_theme_combo.currentData()
+        
+        theme_changed = (old_theme_mode != new_theme_mode or 
+                        old_light_theme != new_light_theme or 
+                        old_dark_theme != new_dark_theme)
+        
         # Save General settings
         self.db.set_config('close_behavior', self.close_behavior_combo.currentData())
-        self.db.set_config('theme_mode', self.theme_mode_combo.currentData())
-        self.db.set_config('light_theme', self.light_theme_combo.currentData())
-        self.db.set_config('dark_theme', self.dark_theme_combo.currentData())
+        self.db.set_config('theme_mode', new_theme_mode)
+        self.db.set_config('light_theme', new_light_theme)
+        self.db.set_config('dark_theme', new_dark_theme)
         self.db.set_config('zoom_level', str(new_zoom))
         
         # Handle autostart service
@@ -651,6 +689,9 @@ class SettingsWidget(QWidget):
                 "Restart Required",
                 "UI scaling changes require restarting the application to take effect."
             )
+        elif theme_changed:
+            # Theme changes can be applied immediately
+            self.appearance_changed.emit(False)
     
     def _save_erpnext_settings(self):
         """Save ERPNext settings automatically."""

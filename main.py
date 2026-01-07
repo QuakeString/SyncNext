@@ -247,7 +247,22 @@ class SyncNextApp:
         # Only apply custom stylesheet on non-KDE, non-Windows systems
         # On KDE and Windows, let the system handle styling automatically
         if not self._kde_environment and not self._windows_environment:
-            apply_stylesheet(self.app, theme="darkly")
+            # Apply theme based on settings
+            theme_mode = self.db.get_config('theme_mode', 'auto')
+            if theme_mode == 'auto':
+                from app.ui.styles import detect_system_theme
+                system_theme = detect_system_theme()
+                light_theme = self.db.get_config('light_theme', 'light')
+                dark_theme = self.db.get_config('dark_theme', 'dark')
+                theme = dark_theme if system_theme == 'dark' else light_theme
+            elif theme_mode == 'dark':
+                theme = self.db.get_config('dark_theme', 'dark')
+            else:  # light
+                theme = self.db.get_config('light_theme', 'light')
+            
+            # Only apply if not darkly (which is disabled)
+            if theme != 'darkly':
+                apply_stylesheet(self.app, theme=theme)
     
     def _setup_connections(self):
         """Setup signal connections."""
@@ -314,25 +329,51 @@ class SyncNextApp:
     
     def _apply_appearance_settings(self):
         """Apply appearance settings (theme). Zoom is applied early before QApplication."""
-        # Apply theme (only on non-KDE, non-Windows systems)
-        if not self._kde_environment and not self._windows_environment:
-            theme_mode = self.db.get_config('theme_mode', 'auto')
+        theme_mode = self.db.get_config('theme_mode', 'auto')
+        
+        # Determine which theme to use
+        if theme_mode == 'auto':
+            # Detect system theme
+            from app.ui.styles import detect_system_theme
+            system_theme = detect_system_theme()
+            light_theme = self.db.get_config('light_theme', 'light')
+            dark_theme = self.db.get_config('dark_theme', 'dark')
+            theme = dark_theme if system_theme == 'dark' else light_theme
+        elif theme_mode == 'dark':
+            theme = self.db.get_config('dark_theme', 'dark')
+        else:  # light
+            theme = self.db.get_config('light_theme', 'light')
+        
+        # Only apply if not darkly (which is disabled)
+        if theme != 'darkly':
+            # Apply theme - on KDE/Windows, apply_stylesheet will skip, but we still try
+            # This allows theme to work when user explicitly chooses a mode
+            apply_stylesheet(self.app, theme=theme)
             
-            if theme_mode == 'auto':
-                # Try to detect system theme
-                is_dark = self._detect_system_dark_mode()
-                style_name = self.db.get_config('dark_theme' if is_dark else 'light_theme', 'Fusion')
-            elif theme_mode == 'dark':
-                style_name = self.db.get_config('dark_theme', 'Fusion')
-            else:  # light
-                style_name = self.db.get_config('light_theme', 'Fusion')
+            # Also apply to main window and its children if not on KDE/Windows
+            # Only if main_window is already initialized
+            if not self._kde_environment and not self._windows_environment:
+                if hasattr(self, 'main_window') and self.main_window is not None:
+                    apply_stylesheet(self.main_window, theme=theme)
             
-            try:
-                if style_name in QStyleFactory.keys():
-                    self.app.setStyle(style_name)
-                    logger.info(f"Applied Qt style: {style_name}")
-            except Exception as e:
-                logger.warning(f"Could not apply style {style_name}: {e}")
+            # Even on KDE/Windows, we need to update custom colors for cards and UI elements
+            # Trigger theme update in main window if it exists
+            if hasattr(self, 'main_window') and self.main_window is not None:
+                # Apply stylesheet to main window (will skip on KDE/Windows, but needed for other systems)
+                if not self._kde_environment and not self._windows_environment:
+                    apply_stylesheet(self.main_window, theme=theme)
+                
+                # Always update custom colors (cards, content areas, sidebar) regardless of environment
+                logger.info(f"Updating UI colors for theme '{theme}'")
+                if hasattr(self.main_window, '_update_cards_colors'):
+                    self.main_window._update_cards_colors()
+                if hasattr(self.main_window, '_update_content_theme'):
+                    self.main_window._update_content_theme()
+                # Update sidebar brand card
+                if hasattr(self.main_window, 'sidebar') and hasattr(self.main_window.sidebar, '_update_brand_card_style'):
+                    self.main_window.sidebar._update_brand_card_style()
+            else:
+                logger.warning("Main window not available for theme update")
     
     def _detect_system_dark_mode(self) -> bool:
         """Detect if system is using dark mode."""
@@ -473,6 +514,15 @@ class SyncNextApp:
         if not restart_required:
             # Apply theme changes immediately
             self._apply_appearance_settings()
+            # Update card colors and content theme in main window
+            if self.main_window:
+                if hasattr(self.main_window, '_update_cards_colors'):
+                    self.main_window._update_cards_colors()
+                if hasattr(self.main_window, '_update_content_theme'):
+                    self.main_window._update_content_theme()
+                # Update sidebar brand card
+                if hasattr(self.main_window, 'sidebar') and hasattr(self.main_window.sidebar, '_update_brand_card_style'):
+                    self.main_window.sidebar._update_brand_card_style()
     
     def _sync_now(self):
         """Trigger manual sync."""

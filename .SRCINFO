@@ -1,0 +1,16 @@
+pkgbase = syncnext
+	pkgdesc = Biometric Attendance Sync Tool with PyQt6 GUI
+	pkgver = 0.1.2
+	pkgrel = 1
+	url = https://inveniasystems.com/
+	arch = x86_64
+	license = custom
+	makedepends = python-setuptools
+	depends = python
+	depends = python-pyqt6
+	depends = python-requests
+	depends = python-pip
+	source = syncnext-0.1.2.tar.gz
+	sha256sums = SKIP
+
+pkgname = syncnext

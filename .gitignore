@@ -61,3 +61,11 @@ Thumbs.db
 # Compiled files
 *.pyc
 *.pyo
+
+# Build artifacts
+build/
+dist/
+*.spec
+*.egg-info/
+*.pkg.tar.zst
+*.pkg.tar.xz
