@@ -15,6 +15,7 @@ __pycache__/
 *.egg-info/
 *.egg
 *.whl
+*.tar.gz
 
 # PyInstaller
 *.manifest
@@ -39,6 +40,9 @@ desktop.ini
 *.tmp
 *.bak
 *.cache
+
+# Generated/test data files
+*.xlsx
 
 # Windows specific
 *.exe
