@@ -1,5 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
+import os
 
 datas = [('resources', 'resources')]
 binaries = []
@@ -42,5 +43,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['resources/icons/SynNext.svg'],
+    icon='resources/icons/SynNext.png' if os.path.exists('resources/icons/SynNext.png') else 'resources/icons/SynNext.svg',
 )

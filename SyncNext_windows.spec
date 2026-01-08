@@ -99,6 +99,6 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='resources/icons/SynNext.ico' if os.path.exists('resources/icons/SynNext.ico') else None,
-    version_file=None,  # Can add version info file here if needed
+    icon='resources/icons/SynNext.ico',
+    version_file=None,
 )

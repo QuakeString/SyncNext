@@ -21,7 +21,7 @@ if errorlevel 1 (
 
 REM Install/upgrade required packages
 echo Installing/upgrading required packages...
-pip install --upgrade PyQt6 pyzk requests matplotlib openpyxl
+pip install --upgrade PyQt6 pyzk requests matplotlib openpyxl Pillow cairosvg
 
 REM Clean previous builds
 echo Cleaning previous builds...
@@ -30,13 +30,15 @@ if exist dist rmdir /s /q dist
 if exist __pycache__ rmdir /s /q __pycache__
 for /d /r . %%d in (__pycache__) do @if exist "%%d" rmdir /s /q "%%d"
 
-REM Check if icon file exists (need .ico for Windows)
+REM Convert SVG icon to ICO format if needed
 if not exist "resources\icons\SynNext.ico" (
-    echo WARNING: SynNext.ico not found. Using default icon.
-    echo You can convert SynNext.svg to .ico format using an online converter or ImageMagick.
-    set ICON_ARG=
-) else (
-    set ICON_ARG=--icon=resources\icons\SynNext.ico
+    echo Converting SVG icon to ICO format...
+    python convert_icon_to_ico.py
+    if errorlevel 1 (
+        echo WARNING: Failed to convert icon. The executable may not have a custom icon.
+    ) else (
+        echo Icon converted successfully.
+    )
 )
 
 REM Build the binary using the spec file

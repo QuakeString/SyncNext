@@ -11,6 +11,26 @@ if ! command -v pyinstaller &> /dev/null; then
     pip install pyinstaller
 fi
 
+# Install icon conversion dependencies if needed
+if ! python -c "import PIL, cairosvg" 2>/dev/null; then
+    echo "Installing icon conversion dependencies..."
+    pip install Pillow cairosvg
+fi
+
+# Convert SVG icon to PNG format if needed
+if [ ! -f "resources/icons/SynNext.png" ]; then
+    echo "Converting SVG icon to PNG format..."
+    python convert_icon_to_png.py
+    if [ $? -ne 0 ]; then
+        echo "WARNING: Failed to convert icon. Using SVG directly."
+        ICON_FILE="resources/icons/SynNext.svg"
+    else
+        ICON_FILE="resources/icons/SynNext.png"
+    fi
+else
+    ICON_FILE="resources/icons/SynNext.png"
+fi
+
 # Clean previous builds
 echo "Cleaning previous builds..."
 rm -rf build/ dist/ *.spec
@@ -21,7 +41,7 @@ pyinstaller \
     --name=SyncNext \
     --onefile \
     --windowed \
-    --icon=resources/icons/SynNext.svg \
+    --icon="$ICON_FILE" \
     --add-data="resources:resources" \
     --hidden-import=PyQt6.QtCore \
     --hidden-import=PyQt6.QtGui \

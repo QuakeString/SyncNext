@@ -27,12 +27,11 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
+        pip install Pillow cairosvg
         
-    - name: Convert icon to ICO (optional)
+    - name: Convert icon to ICO
       run: |
-        pip install Pillow cairosvg || echo "Icon conversion skipped"
-        python convert_icon_to_ico.py || echo "Icon conversion failed, continuing..."
-      continue-on-error: true
+        python convert_icon_to_ico.py
       
     - name: Build executable with PyInstaller
       run: |

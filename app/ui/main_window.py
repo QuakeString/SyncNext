@@ -351,10 +351,12 @@ class AttendanceChartWidget(QWidget):
             return
         
         # Get attendance logs for the date range
+        # Note: We show all attendance logs regardless of sync status
+        # Sync status only indicates if data was sent to ERPNext, not if employee was present
         attendance_logs = self.db.get_attendance_logs(
             start_date=start_date,
-            end_date=end_date,
-            sync_status='success'  # Only count successfully synced records
+            end_date=end_date
+            # No sync_status filter - show all attendance records
         )
         
         # Group by date and calculate present/absent
@@ -2417,10 +2419,12 @@ class MainWindow(QMainWindow):
             header.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
         
         # Get all attendance logs for the entire date range once (matches overview chart approach)
+        # Note: We show all attendance logs regardless of sync status
+        # Sync status only indicates if data was sent to ERPNext, not if employee was present
         all_attendance_logs = self.db.get_attendance_logs(
             start_date=datetime.combine(start_date, datetime.min.time()),
-            end_date=datetime.combine(end_date, datetime.max.time()),
-            sync_status='success'
+            end_date=datetime.combine(end_date, datetime.max.time())
+            # No sync_status filter - show all attendance records
         )
         
         # Group logs by date and user_id (exactly matching overview chart logic)
