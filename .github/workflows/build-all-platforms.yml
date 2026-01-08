@@ -29,7 +29,8 @@ jobs:
         
     - name: Convert icon to ICO
       run: |
-        python convert_icon_to_ico.py
+        python convert_icon_to_ico.py || echo "Icon conversion failed (Cairo library not available on Windows CI). Build will continue without custom icon."
+      continue-on-error: true
         
     - name: Build Windows executable
       run: |

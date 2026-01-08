@@ -16,6 +16,14 @@ except ImportError:
     print("ERROR: Required packages not installed.")
     print("Please install: pip install Pillow cairosvg")
     sys.exit(1)
+except Exception as e:
+    # Handle case where cairosvg is installed but Cairo library is missing (e.g., on Windows CI)
+    if "cairo" in str(e).lower() or "OSError" in str(type(e).__name__):
+        print("WARNING: Cairo library not available. Icon conversion requires system Cairo library.")
+        print("On Windows, you may need to install Cairo or use an alternative method.")
+        print("The build will continue without a custom icon.")
+        sys.exit(0)  # Exit gracefully, don't fail the build
+    raise
 
 def svg_to_ico(svg_path, ico_path, sizes=None):
     """
@@ -56,6 +64,14 @@ def svg_to_ico(svg_path, ico_path, sizes=None):
             
             images.append(img)
             print(f"  Generated {size}x{size} icon")
+        except OSError as e:
+            # Cairo library not found - exit gracefully
+            if "cairo" in str(e).lower() or "library" in str(e).lower():
+                print(f"WARNING: Cairo library not available: {e}")
+                print("Icon conversion requires system Cairo library.")
+                print("On Windows CI, this is expected. Build will continue without custom icon.")
+                return False
+            raise
         except Exception as e:
             print(f"  Warning: Failed to generate {size}x{size}: {e}")
             continue

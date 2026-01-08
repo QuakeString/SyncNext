@@ -72,13 +72,19 @@ a = Analysis(
     excludes=[
         'tkinter',  # Exclude tkinter (not needed)
         'pytest',  # Exclude testing frameworks
-        # Note: unittest is NOT excluded - matplotlib needs it
     ],
     noarchive=False,
     optimize=0,
 )
 
 pyz = PYZ(a.pure)
+
+# Determine icon path - use ICO if available, otherwise None (PyInstaller will use default)
+icon_path = None
+if os.path.exists('resources/icons/SynNext.ico'):
+    icon_path = 'resources/icons/SynNext.ico'
+else:
+    print("WARNING: SynNext.ico not found. Executable will use default icon.")
 
 exe = EXE(
     pyz,
@@ -99,6 +105,6 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='resources/icons/SynNext.ico',
+    icon=icon_path,  # Will be None if ICO file doesn't exist, PyInstaller handles this gracefully
     version_file=None,
 )
