@@ -38,6 +38,130 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+def check_single_instance():
+    """
+    Check if another instance of the application is already running.
+    Uses a lock file approach that works cross-platform.
+    Returns True if this is the first instance, False if another instance exists.
+    """
+    import atexit
+    import fcntl  # For Unix
+    
+    # Determine lock file path based on OS
+    if sys.platform == 'win32':
+        # Windows: Use AppData\Local\Temp
+        lock_dir = os.getenv('TEMP', os.getenv('TMP', os.path.expanduser('~')))
+        lock_file_path = os.path.join(lock_dir, 'SyncNext.lock')
+    else:
+        # Linux/Mac: Use ~/.syncnext
+        lock_dir = os.path.expanduser('~/.syncnext')
+        os.makedirs(lock_dir, exist_ok=True)
+        lock_file_path = os.path.join(lock_dir, 'SyncNext.lock')
+    
+    # Check if lock file exists and if the process is still running
+    if os.path.exists(lock_file_path):
+        try:
+            with open(lock_file_path, 'r') as f:
+                old_pid = f.read().strip()
+                if old_pid:
+                    # Check if process with that PID is still running
+                    if sys.platform == 'win32':
+                        # Windows: Use tasklist or check if process exists
+                        import subprocess
+                        try:
+                            result = subprocess.run(
+                                ['tasklist', '/FI', f'PID eq {old_pid}'],
+                                capture_output=True,
+                                text=True,
+                                timeout=2
+                            )
+                            if old_pid in result.stdout:
+                                # Process is still running
+                                return False
+                        except:
+                            # If we can't check, assume process is dead
+                            pass
+                    else:
+                        # Unix: Use kill -0 to check if process exists
+                        try:
+                            os.kill(int(old_pid), 0)
+                            # Process is still running
+                            return False
+                        except (OSError, ValueError):
+                            # Process doesn't exist (PID invalid or process dead)
+                            pass
+        except Exception:
+            # Error reading lock file - assume it's stale
+            pass
+    
+    # Try to create and lock the file
+    try:
+        if sys.platform == 'win32':
+            # Windows: Open file in exclusive mode
+            # On Windows, we'll use a simpler approach - just try to open exclusively
+            try:
+                lock_file = open(lock_file_path, 'x')  # 'x' mode fails if file exists
+            except FileExistsError:
+                # File exists - another instance might be running
+                # Try to read and check PID
+                try:
+                    with open(lock_file_path, 'r') as f:
+                        old_pid = f.read().strip()
+                        if old_pid:
+                            import subprocess
+                            try:
+                                result = subprocess.run(
+                                    ['tasklist', '/FI', f'PID eq {old_pid}'],
+                                    capture_output=True,
+                                    text=True,
+                                    timeout=2
+                                )
+                                if old_pid in result.stdout:
+                                    return False
+                            except:
+                                pass
+                    # PID not running or can't check - remove stale lock file
+                    os.remove(lock_file_path)
+                    lock_file = open(lock_file_path, 'w')
+                except:
+                    return False
+        else:
+            # Unix: Use fcntl for file locking
+            lock_file = open(lock_file_path, 'w')
+            try:
+                # Try to acquire exclusive non-blocking lock
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except (IOError, OSError):
+                # File is locked by another instance
+                lock_file.close()
+                return False
+        
+        # Write current PID to lock file
+        lock_file.write(str(os.getpid()))
+        lock_file.flush()
+        
+        # Register cleanup function to remove lock file on exit
+        def cleanup_lock():
+            try:
+                if sys.platform != 'win32':
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+                lock_file.close()
+                if os.path.exists(lock_file_path):
+                    os.remove(lock_file_path)
+            except:
+                pass
+        
+        atexit.register(cleanup_lock)
+        
+        # Successfully acquired lock - we're the first instance
+        return True
+        
+    except Exception as e:
+        # Error checking - log but assume we're first instance
+        logger.warning(f"Could not check for existing instance: {e}")
+        return True
+
+
 class SyncNextApp:
     """Main application class."""
     
@@ -645,6 +769,20 @@ class SyncNextApp:
 
 def main():
     """Main entry point."""
+    # Check for single instance before creating QApplication
+    if not check_single_instance():
+        # Another instance is already running
+        # Create a minimal QApplication just to show a message
+        temp_app = QApplication(sys.argv)
+        QMessageBox.warning(
+            None,
+            "SyncNext Already Running",
+            "Another instance of SyncNext is already running.\n\n"
+            "Please use the existing instance or close it first."
+        )
+        sys.exit(1)
+    
+    # First instance - proceed normally
     app = SyncNextApp()
     sys.exit(app.run())
 
